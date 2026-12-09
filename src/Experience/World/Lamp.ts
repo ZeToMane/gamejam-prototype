@@ -2,6 +2,7 @@ import * as THREE from "three";
 import Experience from "../Experience";
 import config from "../config";
 import type BoatView from "./BoatView";
+import BeamMaterial from "./BeamMaterial";
 
 const DEG = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
@@ -23,6 +24,8 @@ export default class Lamp {
     boatView: BoatView;
     light!: THREE.SpotLight;
     target!: THREE.Object3D;
+    beam!: THREE.Mesh;
+    beamMaterial!: BeamMaterial;
 
     // Visée (réutilisés à chaque frame)
     raycaster = new THREE.Raycaster();
@@ -45,6 +48,7 @@ export default class Lamp {
         this.boatView = boatView;
 
         this.setLight();
+        this.setBeam();
         this.setDebug();
     }
 
@@ -57,6 +61,13 @@ export default class Lamp {
         this.applySettings();
     }
 
+    // Cône visible, aligné sur la SpotLight : sommet sur la lampe, axe vers la cible
+    setBeam() {
+        this.beamMaterial = new BeamMaterial(config.lamp.beam);
+        this.beam = new THREE.Mesh(BeamMaterial.createGeometry(config.lamp.beam.radialSegments), this.beamMaterial);
+        this.scene.add(this.beam);
+    }
+
     applySettings() {
         const c = config.lamp;
         this.light.color.set(c.color);
@@ -65,7 +76,30 @@ export default class Lamp {
         this.light.angle = c.angle * DEG;
         this.light.penumbra = c.penumbra;
         this.light.decay = c.decay;
+        this.beamMaterial?.apply(c.beam);
+
+        // Ombres : seule cette lumière en projette
+        const renderer = this.experience.renderer.instance;
+        this.light.castShadow = c.shadows;
+        this.light.shadow.mapSize.set(c.shadowMapSize, c.shadowMapSize);
+        this.light.shadow.bias = c.shadowBias;
+        this.light.shadow.normalBias = c.shadowNormalBias;
+        this.light.shadow.camera.near = 0.5;
+        this.light.shadow.camera.far = c.range;
+        if (renderer.shadowMap.enabled !== c.shadows) {
+            renderer.shadowMap.enabled = c.shadows;
+            this.scene.traverse(this.markMaterialForUpdate); // recompile les matériaux éclairés
+        }
+        if (this.light.shadow.map && this.light.shadow.map.width !== c.shadowMapSize) {
+            this.light.shadow.map.dispose(); // recréée à la bonne taille au prochain rendu
+            this.light.shadow.map = null;
+        }
     }
+
+    markMaterialForUpdate = (object: THREE.Object3D) => {
+        const material = (object as THREE.Mesh).material;
+        if (material && !Array.isArray(material)) material.needsUpdate = true;
+    };
 
     setDebug() {
         const debug = this.experience.debug;
@@ -88,6 +122,20 @@ export default class Lamp {
         folder.add(c, "distanceResponse", 0.5, 30, 0.5).name("suivi distance");
         folder.add(c, "mountForward", -2, 3, 0.05).name("position avant");
         folder.add(c, "mountHeight", 0, 3, 0.05).name("hauteur");
+
+        const beam = folder.addFolder("Cône visible");
+        beam.addColor(c.beam, "color").name("couleur").onChange(apply);
+        beam.add(c.beam, "intensity", 0, 2, 0.01).name("intensité").onChange(apply);
+        beam.add(c.beam, "lengthFalloff", 0.1, 6, 0.05).name("baisse longueur").onChange(apply);
+        beam.add(c.beam, "edgeFalloff", 0.1, 8, 0.05).name("baisse bords").onChange(apply);
+        beam.add(c.beam, "fog").name("brouillard").onChange(apply);
+        beam.add(this.beam, "visible").name("visible");
+
+        const shadows = folder.addFolder("Ombres");
+        shadows.add(c, "shadows").name("actives").onChange(apply);
+        shadows.add(c, "shadowMapSize", [512, 1024, 2048]).name("taille").onChange(apply);
+        shadows.add(c, "shadowBias", -0.01, 0.01, 0.0001).name("bias").onChange(apply);
+        shadows.add(c, "shadowNormalBias", 0, 0.5, 0.005).name("normal bias").onChange(apply);
     }
 
     update() {
@@ -149,5 +197,11 @@ export default class Lamp {
             0,
             lampZ + Math.cos(this.angle) * this.distance,
         );
+
+        // Cône visible : même angle et même portée que la lumière, pointé vers la cible
+        const radius = Math.tan(c.angle * DEG) * c.range;
+        this.beam.position.copy(this.light.position);
+        this.beam.scale.set(radius, radius, c.range);
+        this.beam.lookAt(this.target.position);
     }
 }

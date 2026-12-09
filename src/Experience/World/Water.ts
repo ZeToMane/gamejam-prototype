@@ -63,6 +63,7 @@ objectNormal = normalize(vec3(-waveSlope.x, 1.0, -waveSlope.y));`,
     setMesh() {
         this.mesh = new THREE.Mesh(this.geometry, this.material);
         this.mesh.frustumCulled = false; // les sommets sont déplacés dans le shader
+        this.mesh.receiveShadow = true; // utile seulement si config.lamp.shadows
         this.scene.add(this.mesh);
     }
 

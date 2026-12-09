@@ -36,6 +36,8 @@ export default class RocksView {
             config.rocks.maxActive,
         );
         this.mesh.frustumCulled = false;
+        this.mesh.castShadow = true; // utile seulement si config.lamp.shadows
+        this.mesh.receiveShadow = true;
         this.scene.add(this.mesh);
     }
 

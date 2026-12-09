@@ -73,6 +73,20 @@ const config = {
         mountHeight: 0.8, // hauteur de la lampe au-dessus de l'eau (m)
         turnRate: 120, // vitesse de rotation max de la lampe (°/s)
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
+        // Cône visible (World/BeamMaterial) : même angle et même longueur que la lumière
+        beam: {
+            color: "#fff1d6",
+            intensity: 0.35, // force à la base
+            lengthFalloff: 1.6, // baisse le long du cône
+            edgeFalloff: 2, // baisse vers les bords
+            fog: true,
+            radialSegments: 32,
+        },
+        // Ombres de la seule SpotLight (shadowMap activée dans Renderer.ts seulement si true)
+        shadows: false,
+        shadowMapSize: 1024, // 512 ou 1024
+        shadowBias: -0.0005,
+        shadowNormalBias: 0.05,
     },
     atmosphere: {
         color: "#03060d", // fond + brouillard, bleu nuit presque noir

@@ -34,6 +34,7 @@ export default class BoatView {
             new THREE.MeshStandardMaterial({ color: "#d8dde6", roughness: 0.6 }),
         );
         this.mesh.rotation.order = "YXZ"; // cap d'abord, puis inclinaison dans le repère du bateau
+        this.mesh.castShadow = true; // utile seulement si config.lamp.shadows
         this.scene.add(this.mesh);
     }
 
