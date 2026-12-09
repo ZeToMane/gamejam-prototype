@@ -5,6 +5,7 @@ import Waves from "./Waves";
 import Water from "./Water";
 import BoatView from "./BoatView";
 import RocksView from "./RocksView";
+import Lamp from "./Lamp";
 import DebugOverlay from "../Debug/DebugOverlay";
 
 export default class World {
@@ -16,6 +17,7 @@ export default class World {
     water!: Water;
     boatView!: BoatView;
     rocksView!: RocksView;
+    lamp!: Lamp;
     debugOverlay?: DebugOverlay;
 
     constructor() {
@@ -28,6 +30,7 @@ export default class World {
         this.water = new Water(this.waves);
         this.boatView = new BoatView(this.waves);
         this.rocksView = new RocksView();
+        this.lamp = new Lamp(this.boatView);
         if (this.experience.debug.active) this.debugOverlay = new DebugOverlay();
 
         this.resources.on("ready", () => {
@@ -40,6 +43,7 @@ export default class World {
         this.water.update();
         this.boatView.update();
         this.rocksView.update();
+        this.lamp.update(); // après boatView : lit la flottaison
         this.debugOverlay?.update();
     }
 }

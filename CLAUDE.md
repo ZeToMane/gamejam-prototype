@@ -333,7 +333,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 6 — Eau en vertex shader : `World/Waves.ts` (somme de 3 sinus directionnels, hauteur seule pour un jumeau CPU direct, `heightAt` déjà prêt), `World/Water.ts` (plan 200 m / 150 segments qui suit le bateau par cellule, `onBeforeCompile` : vague + normales analytiques), sol temporaire retiré, réglages dans `config.water` et lil-gui (« Eau », « Vagues »).
 - [x] Étape 7 — Flottaison du bateau : `BoatView` lit la hauteur de l'eau en 4 points (proue, poupe, bâbord, tribord) via `Waves.heightAt` → hauteur, tangage, roulis amortis (`config.boat.float`), rochers enfoncés de `config.rocks.sink`, cube sonde de vague en `#debug`.
 - [x] Étape 8 — Nuit et brouillard : `World/Atmosphere.ts` (fond + `FogExp2` + `clearColor` de même couleur, `HemisphereLight` très faible, réglages « Atmosphère »), lumière de travail retirée, rochers gris foncé rugueux (`config.rocks.color` / `roughness`), touche `L` en `#debug` : lumière globale + brouillard coupé.
-- [ ] Étape 9 — Lampe du bateau
+- [x] Étape 9 — Lampe du bateau : `World/Lamp.ts` (`SpotLight` à l'avant, suit la flottaison ; visée rayon caméra → plan y = 0, limites ±100° / 5 m → portée, rotation max + distance amortie), `config.lamp.angle` = demi-angle du cône, intensité 300, réglages « Lampe » dans lil-gui.
 - [ ] Étape 10 — Cônes de lumière visibles
 - [ ] Étape 11 — Le phare
 - [ ] Étape 12 — Boucle de jeu et HUD

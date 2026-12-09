@@ -61,11 +61,18 @@ const config = {
         roughness: 1,
     },
     lamp: {
-        angle: 22,
+        angle: 22, // demi-angle du cône (SpotLight.angle)
         penumbra: 0.4,
-        range: 50,
+        range: 50, // portée de la lumière, et distance max de la cible
         maxAngleFromHeading: 100, // débattement de part et d'autre du cap
         minTargetDistance: 5, // la distance max est la portée
+        color: "#fff1d6", // blanc chaud
+        intensity: 300, // candelas (lumières physiques de three)
+        decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
+        mountForward: 1.2, // position de la lampe devant le centre du bateau (m)
+        mountHeight: 0.8, // hauteur de la lampe au-dessus de l'eau (m)
+        turnRate: 120, // vitesse de rotation max de la lampe (°/s)
+        distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
     },
     atmosphere: {
         color: "#03060d", // fond + brouillard, bleu nuit presque noir
