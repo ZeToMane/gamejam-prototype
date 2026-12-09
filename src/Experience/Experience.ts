@@ -20,6 +20,7 @@ import Game from "./Sim/Game";
 import Collision from "./Sim/Collision";
 import Level from "./Sim/Level";
 import Chunks from "./Sim/Chunks";
+import Hud from "./Hud/Hud";
 
 export default class Experience {
     static instance: Experience;
@@ -44,6 +45,7 @@ export default class Experience {
     collision!: Collision;
     level!: Level;
     chunks!: Chunks;
+    hud!: Hud;
 
     seed!: number;
     accumulator = 0;
@@ -87,6 +89,7 @@ export default class Experience {
         this.camera = new Camera();
         this.renderer = new Renderer();
         this.world = new World();
+        this.hud = new Hud();
 
         this.sizes.on("resize", () => this.resize());
         this.time.on("tick", () => this.update());
@@ -168,7 +171,7 @@ export default class Experience {
 
         const folder = this.debug.gui.addFolder("Boucle et entrées");
         folder.add(this, "stepCount").name("pas de simulation").listen().disable();
-        folder.add(this, "seed").name("seed").disable();
+        folder.add(this, "seed").name("seed").listen().disable();
         folder.add(this.inputState, "throttle").name("throttle").listen().disable();
         folder.add(this.inputState, "steer").name("steer").listen().disable();
         folder.add(this.inputState, "targetX").name("cible x").listen().disable();
@@ -177,6 +180,7 @@ export default class Experience {
 
         const physics = this.debug.gui.addFolder("Physique 2D");
         physics.add(this.game, "state").name("état de la partie").listen().disable();
+        physics.add(this.game, "started").name("partie démarrée").listen().disable();
         physics.add(config.boat, "hitboxRadius", 0.2, 1.5, 0.05).name("rayon hitbox bateau");
         physics.add(config.boat, "hitboxSpacing", 0.2, 1.5, 0.05).name("espacement cercles");
         physics.add(config.rocks, "hitboxFactor", 0.5, 1.5, 0.05).name("facteur hitbox rochers");
@@ -202,6 +206,33 @@ export default class Experience {
         this.chunks.reload(this.boat.z);
     }
 
+    // Relance instantanée : pools réinitialisés, rien n'est recréé
+    restart(seed: number) {
+        if (seed !== this.seed) {
+            this.seed = seed;
+            this.level.generate(seed);
+            this.writeSeedInUrl();
+        }
+        this.boat.reset(0, 0, 0);
+        this.game.reset();
+        this.chunks.reload(this.boat.z);
+        this.accumulator = 0;
+        this.alpha = 0;
+        this.world.reset();
+        this.camera.reset();
+    }
+
+    // Garde la seed dans l'URL : recharger la page redonne le même niveau
+    writeSeedInUrl() {
+        const url = new URL(window.location.href);
+        url.searchParams.set("seed", String(this.seed));
+        window.history.replaceState(null, "", url);
+    }
+
+    newSeed() {
+        return Math.floor(Math.random() * 0x7fffffff);
+    }
+
     resize() {
         this.camera.resize();
         this.renderer.resize();
@@ -211,7 +242,9 @@ export default class Experience {
     fixedUpdate() {
         this.keyboard.update(this.inputState);
         this.mouse.update(this.inputState);
-        this.boat.step(config.loop.step, this.inputState);
+        this.game.step(config.loop.step, this.inputState);
+        if (this.game.state === "playing") this.boat.step(config.loop.step, this.inputState);
+        else this.boat.stop(); // arrêt net à la victoire comme à la défaite
         this.chunks.update(this.boat.z);
         this.collision.step(this.boat, this.game, this.level);
         this.stepCount++;
@@ -221,6 +254,12 @@ export default class Experience {
         this.debug.begin();
         this.controller.update();
         this.controllerUI.update();
+
+        // Espace : relance avec la même seed, N : nouvelle seed
+        if (this.keyboard.newSeedRequested) this.restart(this.newSeed());
+        else if (this.keyboard.restartRequested) this.restart(this.seed);
+        this.keyboard.restartRequested = false;
+        this.keyboard.newSeedRequested = false;
 
         // Pas fixe : on injecte le temps écoulé, puis on consomme par pas de config.loop.step
         const { step, maxFrameTime, maxSteps } = config.loop;
@@ -237,6 +276,7 @@ export default class Experience {
 
         this.world.update();
         this.camera.update();
+        this.hud.update();
         this.renderer.update();
         this.debug.end();
     }

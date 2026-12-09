@@ -207,7 +207,15 @@ export default class Lighthouse {
         }
         this.flash = flash;
 
-        this.haloMaterial.color.copy(this.haloColor).multiplyScalar(c.halo.intensity + flash * c.halo.flashIntensity);
+        // Victoire : halo et faisceaux montent en éclat
+        const game = this.experience.game;
+        const g = config.game;
+        const glow = game.state === "won" ? 1 + (g.winGlow - 1) * Math.min(1, game.stateTime / g.winGlowDuration) : 1;
+        this.beamMaterial.uniforms.uIntensity.value = c.beam.intensity * glow;
+
+        this.haloMaterial.color
+            .copy(this.haloColor)
+            .multiplyScalar((c.halo.intensity + flash * c.halo.flashIntensity) * glow);
         this.halo.scale.setScalar(c.halo.size * (1 + flash * c.halo.flashSize));
     }
 }

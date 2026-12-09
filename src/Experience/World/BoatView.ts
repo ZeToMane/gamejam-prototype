@@ -94,6 +94,11 @@ export default class BoatView {
         this.mesh.rotation.set(this.floatPitch, heading, this.roll + this.floatRoll);
     }
 
+    reset() {
+        this.roll = 0;
+        this.floatReady = false;
+    }
+
     // Hauteur, tangage et roulis à partir de l'eau sous la coque, avec amorti
     updateFloat(x: number, z: number, heading: number, dt: number) {
         const c = config.boat;

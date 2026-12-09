@@ -41,6 +41,12 @@ export default class World {
         });
     }
 
+    // Relance de partie : les vues repartent sans lissage
+    reset() {
+        this.boatView.reset();
+        this.lamp.reset();
+    }
+
     update() {
         this.waves.update();
         this.water.update();

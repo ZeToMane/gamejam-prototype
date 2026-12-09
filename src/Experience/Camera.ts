@@ -57,6 +57,15 @@ export default class Camera {
             });
     }
 
+    // Relance de partie : caméra replacée derrière le bateau, sans transition
+    reset() {
+        const boat = this.experience.boat;
+        this.followX = boat.x;
+        this.followZ = boat.z;
+        this.followHeading = boat.heading;
+        this.place();
+    }
+
     // Pose la caméra derrière et au-dessus du point suivi
     place() {
         const c = config.camera;
@@ -81,6 +90,23 @@ export default class Camera {
         this.followZ += (boat.lerpZ(alpha) - this.followZ) * kPosition;
         this.followHeading += (boat.lerpHeading(alpha) - this.followHeading) * kHeading;
         this.place();
+        this.shake();
+    }
+
+    // Défaite : tremblement court qui s'amortit (somme de sinus, sans aléatoire)
+    shake() {
+        const { game, alpha } = this.experience;
+        const c = config.game;
+        if (game.state !== "lost") return;
+        const t = game.stateTime + alpha * config.loop.step;
+        if (t >= c.shakeDuration) return;
+
+        const fade = 1 - t / c.shakeDuration;
+        const a = c.shakeAmplitude * fade * fade;
+        const w = c.shakeFrequency * Math.PI * 2 * t;
+        this.instance.position.x += a * Math.sin(w);
+        this.instance.position.y += a * 0.6 * Math.sin(w * 1.7 + 1.3);
+        this.instance.position.z += a * 0.4 * Math.sin(w * 1.3 + 2.1);
     }
 
     resize() {

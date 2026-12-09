@@ -23,9 +23,23 @@ export default class Boat {
     readonly circleZ = new Float64Array(3);
 
     constructor(x = 0, z = 0, heading = 0) {
+        this.reset(x, z, heading);
+    }
+
+    // Replace le bateau à l'arrêt (relance de partie)
+    reset(x: number, z: number, heading: number) {
         this.x = this.prevX = x;
         this.z = this.prevZ = z;
         this.heading = this.prevHeading = heading;
+        this.stop();
+    }
+
+    // Arrêt net : plus aucune vitesse, l'état précédent rejoint l'état courant
+    stop() {
+        this.prevX = this.x;
+        this.prevZ = this.z;
+        this.prevHeading = this.heading;
+        this.speed = this.vx = this.vz = this.angularVelocity = 0;
         this.updateCircles();
     }
 

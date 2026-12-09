@@ -147,6 +147,17 @@ const config = {
             tilt: 2, // inclinaison vers la mer (°)
         },
     },
+    // Fin de partie (effets purement visuels)
+    game: {
+        shakeDuration: 0.4, // tremblement de caméra à la défaite (s)
+        shakeAmplitude: 0.35, // m
+        shakeFrequency: 22, // Hz
+        fadeDelay: 0.25, // attente avant le fondu au noir (s)
+        fadeDuration: 0.8, // s
+        fadeOpacity: 0.85, // opacité finale du noir
+        winGlow: 2.5, // multiplicateur du halo et des faisceaux du phare à la victoire
+        winGlowDuration: 1.5, // montée de l'éclat (s)
+    },
     debug: {
         waveProbe: true, // petit cube posé sur l'eau à la hauteur calculée sur le CPU
         probeForward: 5, // position du cube par rapport au bateau (m)

@@ -7,6 +7,11 @@ export default class Keyboard {
     private left = false;
     private right = false;
 
+    // Demandes ponctuelles (Espace : relance même seed, N : nouvelle seed), lues et remises
+    // à false par Experience une fois par frame
+    restartRequested = false;
+    newSeedRequested = false;
+
     constructor() {
         window.addEventListener("keydown", (e) => this.onKey(e, true));
         window.addEventListener("keyup", (e) => this.onKey(e, false));
@@ -14,6 +19,17 @@ export default class Keyboard {
     }
 
     private onKey(e: KeyboardEvent, down: boolean) {
+        if (down && !e.repeat) {
+            if (e.code === "Space") {
+                this.restartRequested = true;
+                e.preventDefault();
+                return;
+            }
+            if (e.key.toLowerCase() === "n") {
+                this.newSeedRequested = true;
+                return;
+            }
+        }
         switch (e.key.toLowerCase()) {
             case "z":
             case "arrowup":

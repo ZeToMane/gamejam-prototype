@@ -37,3 +37,77 @@ canvas.webgl {
     cursor: default;
     opacity: 0.4;
 }
+
+/* Barre d'outils de la manette : visible seulement en mode #debug */
+body:not(.debug) .controller-toolbar {
+    display: none;
+}
+
+/* HUD par-dessus le canvas */
+.hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    color: #d9e2ef;
+    font: 14px system-ui, sans-serif;
+    user-select: none;
+}
+
+.hud-fade {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+}
+
+.hud-stats {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 24px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+.hud-hint {
+    position: absolute;
+    bottom: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0.45;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: opacity 0.6s;
+}
+
+.hud-hint.is-hidden {
+    opacity: 0;
+}
+
+.hud-message {
+    position: absolute;
+    top: 40%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    opacity: 0;
+}
+
+.hud-title {
+    font-size: 40px;
+    font-weight: 300;
+    letter-spacing: 0.06em;
+}
+
+.hud-subtitle {
+    margin-top: 10px;
+    font-size: 15px;
+    opacity: 0.7;
+}
+
+.hud[data-state="won"] .hud-title {
+    color: #ffd79a;
+}

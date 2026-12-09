@@ -138,6 +138,10 @@ export default class Lamp {
         shadows.add(c, "shadowNormalBias", 0, 0.5, 0.005).name("normal bias").onChange(apply);
     }
 
+    reset() {
+        this.ready = false;
+    }
+
     update() {
         const { boat, alpha, mouse } = this.experience;
         const c = config.lamp;
