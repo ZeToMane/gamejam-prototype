@@ -111,10 +111,41 @@ const config = {
             { direction: 80, amplitude: 0.06, wavelength: 4.5, speed: 2 },
         ],
     },
+    // Phare, placé au bout du chemin garanti (Level.endX, Level.endZ)
     lighthouse: {
         turnPeriod: 7, // secondes par tour
-        towerRadius: 4,
-        towerHeight: 25,
+        towerRadius: 4, // rayon à la base
+        towerHeight: 25, // au-dessus du niveau moyen de l'eau
+        towerTopRatio: 0.7, // rayon du sommet / rayon de la base (tour légèrement conique)
+        towerSink: 1, // base enfoncée sous l'eau (m)
+        towerSegments: 24,
+        towerColor: "#8f8c86", // soumise au brouillard : n'apparaît qu'en approchant
+        towerRoughness: 0.9,
+        hitboxFactor: 1.15, // rayon de la hitbox / rayon de la base
+        lanternRadius: 1.8,
+        lanternHeight: 2.5,
+        lanternColor: "#ffd79a", // MeshBasicMaterial, sans brouillard
+        // Halo : sprite additif de taille fixe à l'écran
+        halo: {
+            color: "#ffd79a",
+            size: 0.08, // taille à l'écran (sizeAttenuation: false)
+            intensity: 0.5, // force hors flash
+            flashIntensity: 2, // force ajoutée quand un faisceau pointe vers la caméra
+            flashSize: 1.5, // taille ajoutée (en part de size) pendant le flash
+            flashAngle: 12, // écart (°) entre faisceau et caméra sous lequel le flash commence
+        },
+        // Deux faisceaux opposés (même BeamMaterial que la lampe, sans brouillard)
+        beam: {
+            color: "#ffe2a8",
+            intensity: 0.5,
+            lengthFalloff: 1.2,
+            edgeFalloff: 1.5,
+            fog: false,
+            radialSegments: 24,
+            length: 200, // m
+            angle: 5, // demi-angle du cône (°)
+            tilt: 2, // inclinaison vers la mer (°)
+        },
     },
     debug: {
         waveProbe: true, // petit cube posé sur l'eau à la hauteur calculée sur le CPU

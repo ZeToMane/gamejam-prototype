@@ -4,13 +4,13 @@ import config from "../config";
 
 const SEGMENTS = 24;
 
-// Touche H : dessine les cercles de collision (bateau, rochers) et les murs.
+// Touche H : dessine les cercles de collision (bateau, rochers, phare) et les murs.
 export default class DebugOverlay {
     experience: Experience;
     scene: THREE.Scene;
     lines!: THREE.LineSegments;
     positions!: Float32Array;
-    maxCircles = 3 + config.rocks.maxActive;
+    maxCircles = 3 + config.rocks.maxActive + 1; // bateau, rochers, phare
     pathLines!: THREE.LineSegments;
     pathPositions!: Float32Array;
     probe!: THREE.Mesh;
@@ -172,6 +172,7 @@ export default class DebugOverlay {
         for (let j = 0; j < collision.rockCount; j++) {
             this.addCircle(collision.rockX[j], collision.rockZ[j], collision.rockRadius(j));
         }
+        this.addCircle(level.endX, level.endZ, collision.lighthouseRadius());
         const half = config.level.width / 2;
         this.addLine(-half, z - 100, z + 100);
         this.addLine(half, z - 100, z + 100);

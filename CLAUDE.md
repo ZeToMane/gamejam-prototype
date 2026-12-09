@@ -335,7 +335,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 8 — Nuit et brouillard : `World/Atmosphere.ts` (fond + `FogExp2` + `clearColor` de même couleur, `HemisphereLight` très faible, réglages « Atmosphère »), lumière de travail retirée, rochers gris foncé rugueux (`config.rocks.color` / `roughness`), touche `L` en `#debug` : lumière globale + brouillard coupé.
 - [x] Étape 9 — Lampe du bateau : `World/Lamp.ts` (`SpotLight` à l'avant, suit la flottaison ; visée rayon caméra → plan y = 0, limites ±100° / 5 m → portée, rotation max + distance amortie), `config.lamp.angle` = demi-angle du cône, intensité 300, réglages « Lampe » dans lil-gui.
 - [x] Étape 10 — Cônes de lumière visibles : `World/BeamMaterial.ts` (cône ouvert additif, baisse le long de l'axe et vers les bords, le brouillard éteint le faisceau au lieu de le teinter, géométrie unité mise à l'échelle), cône aligné sur la `SpotLight` dans `Lamp`, ombres optionnelles de la seule lampe (`config.lamp.shadows`, off par défaut), réglages « Cône visible » et « Ombres » dans lil-gui.
-- [ ] Étape 11 — Le phare
+- [x] Étape 11 — Le phare : `World/Lighthouse.ts` au bout du chemin (tour conique sous brouillard, lanterne + halo sprite sans brouillard, 2 faisceaux `BeamMaterial` inclinés tournant en 7 s, flash du halo face à la caméra), hitbox à la base dans `Collision` → `"won"`, cercle affiché avec `H`, réglages `config.lighthouse` / lil-gui « Phare » ; cadrage caméra (`lookAhead` 8) laisse le phare hors champ au départ, non corrigé.
 - [ ] Étape 12 — Boucle de jeu et HUD
 - [ ] Étape 13 — Passe de validation
 - [ ] Bonus — Manette Arduino

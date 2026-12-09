@@ -1,6 +1,7 @@
 import config from "../config";
 import type Boat from "./Boat";
 import type Game from "./Game";
+import type Level from "./Level";
 
 // Résultat d'un test cercle-cercle, réutilisé pour éviter les allocations.
 // La normale pointe du cercle B vers le cercle A.
@@ -89,9 +90,27 @@ export default class Collision {
         return (this.rockSize[i] / 2) * config.rocks.hitboxFactor;
     }
 
-    step(boat: Boat, game: Game) {
+    // Rayon de la hitbox du phare (cercle à la base, un peu plus large que la tour)
+    lighthouseRadius() {
+        return config.lighthouse.towerRadius * config.lighthouse.hitboxFactor;
+    }
+
+    step(boat: Boat, game: Game, level: Level) {
         this.collideWalls(boat);
         if (game.state === "playing") this.collideRocks(boat, game);
+        if (game.state === "playing") this.collideLighthouse(boat, game, level);
+    }
+
+    // Toucher la base du phare = victoire
+    private collideLighthouse(boat: Boat, game: Game, level: Level) {
+        const r = config.boat.hitboxRadius;
+        const lr = this.lighthouseRadius();
+        for (let i = 0; i < 3; i++) {
+            if (circleCircle(boat.circleX[i], boat.circleZ[i], r, level.endX, level.endZ, lr, this.contact)) {
+                game.win();
+                return;
+            }
+        }
     }
 
     // Murs invisibles : repoussement doux, sans défaite

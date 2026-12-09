@@ -213,7 +213,7 @@ export default class Experience {
         this.mouse.update(this.inputState);
         this.boat.step(config.loop.step, this.inputState);
         this.chunks.update(this.boat.z);
-        this.collision.step(this.boat, this.game);
+        this.collision.step(this.boat, this.game, this.level);
         this.stepCount++;
     }
 
