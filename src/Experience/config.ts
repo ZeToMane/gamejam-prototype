@@ -62,7 +62,18 @@ const config = {
     },
     water: {
         segments: 150,
-        size: 200,
+        size: 200, // le plan suit le bateau, aligné sur sa grille de sommets
+        color: "#0a1420",
+        roughness: 0.25,
+        metalness: 0,
+        // Somme de sinus directionnels (hauteur seule, pas de déplacement horizontal) :
+        // la même fonction tourne dans le shader et sur le CPU (flottaison, étape 7).
+        // direction en degrés (0 = +Z, comme le cap), longueur d'onde en m, vitesse en m/s.
+        waves: [
+            { direction: 20, amplitude: 0.25, wavelength: 18, speed: 4 },
+            { direction: -35, amplitude: 0.14, wavelength: 9, speed: 3 },
+            { direction: 80, amplitude: 0.06, wavelength: 4.5, speed: 2 },
+        ],
     },
     lighthouse: {
         turnPeriod: 7, // secondes par tour
