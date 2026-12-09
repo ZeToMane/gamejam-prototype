@@ -10,6 +10,11 @@ import Camera from "./Camera";
 import Renderer from "./Renderer";
 import World from "./World/World";
 import sources from "./sources";
+import config from "./config";
+import InputState from "./Sim/InputState";
+import Rng, { deriveSeed } from "./Sim/Rng";
+import Keyboard from "./Input/Keyboard";
+import Mouse from "./Input/Mouse";
 
 export default class Experience {
     static instance: Experience;
@@ -26,6 +31,14 @@ export default class Experience {
     camera!: Camera;
     renderer!: Renderer;
     world!: World;
+    inputState!: InputState;
+    keyboard!: Keyboard;
+    mouse!: Mouse;
+
+    seed!: number;
+    accumulator = 0;
+    stepCount = 0;
+    alpha = 0; // fraction de pas restante, pour l'interpolation du rendu
 
     constructor(canvas: HTMLCanvasElement) {
         if (Experience.instance) return Experience.instance;
@@ -45,6 +58,12 @@ export default class Experience {
         };
         this.soundManager.preload(manifest);
 
+        this.setSeed();
+        this.inputState = new InputState();
+        this.keyboard = new Keyboard();
+        this.mouse = new Mouse();
+        this.setDebug();
+
         this.controller = new Controller();
         this.controllerUI = new ControllerUI();
 
@@ -56,15 +75,74 @@ export default class Experience {
         this.time.on("tick", () => this.update());
     }
 
+    setSeed() {
+        const param = new URLSearchParams(window.location.search).get("seed");
+        const value = param === null ? NaN : Number(param);
+        this.seed = Number.isFinite(value) ? value : config.seed;
+
+        if (import.meta.env.DEV) this.checkRng();
+    }
+
+    // Vérification en dev : même seed → même suite de nombres
+    checkRng() {
+        const a = new Rng(this.seed);
+        const b = new Rng(this.seed);
+        let same = true;
+        for (let i = 0; i < 100; i++) if (a.next() !== b.next()) same = false;
+        console.assert(same, "Rng : même seed, suites différentes");
+        console.assert(
+            deriveSeed(this.seed, 3) === deriveSeed(this.seed, 3),
+            "deriveSeed : résultat non déterministe",
+        );
+        console.assert(
+            deriveSeed(this.seed, 3) !== deriveSeed(this.seed, 4),
+            "deriveSeed : deux index donnent la même seed",
+        );
+    }
+
+    setDebug() {
+        if (!this.debug.active) return;
+
+        const folder = this.debug.gui.addFolder("Boucle et entrées");
+        folder.add(this, "stepCount").name("pas de simulation").listen().disable();
+        folder.add(this, "seed").name("seed").disable();
+        folder.add(this.inputState, "throttle").name("throttle").listen().disable();
+        folder.add(this.inputState, "steer").name("steer").listen().disable();
+        folder.add(this.inputState, "targetX").name("cible x").listen().disable();
+        folder.add(this.inputState, "targetY").name("cible y").listen().disable();
+        folder.add(config.loop, "maxSteps", 1, 10, 1).name("pas max / frame");
+    }
+
     resize() {
         this.camera.resize();
         this.renderer.resize();
+    }
+
+    // Un pas de simulation (60 Hz). La logique de Sim/ viendra ici.
+    fixedUpdate() {
+        this.keyboard.update(this.inputState);
+        this.mouse.update(this.inputState);
+        this.stepCount++;
     }
 
     update() {
         this.debug.begin();
         this.controller.update();
         this.controllerUI.update();
+
+        // Pas fixe : on injecte le temps écoulé, puis on consomme par pas de config.loop.step
+        const { step, maxFrameTime, maxSteps } = config.loop;
+        this.accumulator += Math.min(this.time.delta / 1000, maxFrameTime);
+        let steps = 0;
+        while (this.accumulator >= step && steps < maxSteps) {
+            this.fixedUpdate();
+            this.accumulator -= step;
+            steps++;
+        }
+        // Si on est trop en retard, on abandonne le surplus plutôt que de rattraper
+        if (steps === maxSteps && this.accumulator >= step) this.accumulator = 0;
+        this.alpha = this.accumulator / step;
+
         this.world.update();
         this.renderer.update();
         this.debug.end();

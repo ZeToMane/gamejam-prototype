@@ -2,6 +2,12 @@
 // Les distances sont en mètres, les angles en degrés, les durées en secondes.
 
 const config = {
+    seed: 1, // seed par défaut, remplacée par ?seed=42 dans l'URL
+    loop: {
+        step: 1 / 60, // pas de simulation fixe (s)
+        maxFrameTime: 0.25, // plafond du temps injecté dans l'accumulateur (s)
+        maxSteps: 5, // pas maximum par frame
+    },
     level: {
         length: 700,
         chunkLength: 50,

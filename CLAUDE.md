@@ -326,7 +326,7 @@ Chaque étape a un **objectif**, des **tâches** et un **critère de validation*
 Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou décidé).
 
 - [x] Étape 1 — Prise en main du boilerplate : `config.ts` (valeurs section 5), `Debug/Debug.ts` (`#debug` → lil-gui + stats.js), cube et lumières retirés de `World.ts`, `far` et couleur de fond lus dans `config.ts`.
-- [ ] Étape 2 — Boucle à pas fixe, RNG, entrées
+- [x] Étape 2 — Boucle à pas fixe, RNG, entrées : pas fixe 60 Hz dans `Experience.update()` (réglages dans `config.loop`, surplus abandonné si trop en retard), `Sim/Rng.ts` (mulberry32 + `deriveSeed`, seed via `?seed=`), `InputState`, `Keyboard` (ZQSD + flèches), `Mouse`, section debug « Boucle et entrées ».
 - [ ] Étape 3 — Bateau
 - [ ] Étape 4 — Physique 2D en cercles
 - [ ] Étape 5 — Chunks simplifiés et rochers
