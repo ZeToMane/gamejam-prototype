@@ -39,6 +39,7 @@ export default class Collision {
     readonly rockZ: Float64Array;
     readonly rockSize: Float64Array; // côté du cube
     readonly rockRotation: Float64Array;
+    readonly rockChunk: Int32Array; // chunk auquel appartient chaque rocher
     rockCount = 0;
     rocksVersion = 0; // incrémenté quand les rochers changent, pour les vues
 
@@ -50,18 +51,37 @@ export default class Collision {
         this.rockZ = new Float64Array(max);
         this.rockSize = new Float64Array(max);
         this.rockRotation = new Float64Array(max);
-
-        for (const rock of config.rocks.test) this.addRock(rock.x, rock.z, rock.size, rock.rotation);
+        this.rockChunk = new Int32Array(max);
     }
 
-    addRock(x: number, z: number, size: number, rotation: number) {
-        if (this.rockCount >= config.rocks.maxActive) return;
+    // Ajoute un rocher au pool (ignoré si le pool est plein)
+    addRock(x: number, z: number, size: number, rotation: number, chunk: number) {
+        if (this.rockCount >= this.rockX.length) return;
         const i = this.rockCount++;
         this.rockX[i] = x;
         this.rockZ[i] = z;
         this.rockSize[i] = size;
         this.rockRotation[i] = rotation;
+        this.rockChunk[i] = chunk;
         this.rocksVersion++;
+    }
+
+    // Libère les rochers d'un chunk : le dernier du pool prend la place de chaque rocher retiré
+    removeChunkRocks(chunk: number) {
+        let i = 0;
+        while (i < this.rockCount) {
+            if (this.rockChunk[i] !== chunk) {
+                i++;
+                continue;
+            }
+            const last = --this.rockCount;
+            this.rockX[i] = this.rockX[last];
+            this.rockZ[i] = this.rockZ[last];
+            this.rockSize[i] = this.rockSize[last];
+            this.rockRotation[i] = this.rockRotation[last];
+            this.rockChunk[i] = this.rockChunk[last];
+            this.rocksVersion++;
+        }
     }
 
     // Rayon de la hitbox d'un rocher (cercle inscrit × facteur)

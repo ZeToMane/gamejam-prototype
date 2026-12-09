@@ -329,7 +329,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 2 — Boucle à pas fixe, RNG, entrées : pas fixe 60 Hz dans `Experience.update()` (réglages dans `config.loop`, surplus abandonné si trop en retard), `Sim/Rng.ts` (mulberry32 + `deriveSeed`, seed via `?seed=`), `InputState`, `Keyboard` (ZQSD + flèches), `Mouse`, section debug « Boucle et entrées ».
 - [x] Étape 3 — Bateau : `Sim/Boat.ts` (gaz, barre dépendant de la vitesse, dérive, état précédent), `World/BoatView.ts` (pavé interpolé, roulis), sol temporaire + grille, caméra de suivi amortie ; cap 0 = +Z, droite = cap qui diminue ; réglages dans `config.boat` / `config.camera` et lil-gui.
 - [x] Étape 4 — Physique 2D en cercles : `Sim/Collision.ts` (cercle-cercle, pool de rochers, murs doux), `Sim/Game.ts` (`playing`/`won`/`lost`), hitbox bateau en 3 cercles, 5 rochers de test dans `config.rocks.test`, `World/RocksView.ts`, `Debug/DebugOverlay.ts` (touche `H`).
-- [ ] Étape 5 — Chunks simplifiés et rochers
+- [x] Étape 5 — Chunks simplifiés et rochers : `Sim/Level.ts` (chemin garanti précalculé, chaîné de chunk en chunk, rochers par chunk avec rejet couloir / chevauchement, dernier chunk et départ dégagés), `Sim/Chunks.ts` (1 derrière, 3 devant), pool de rochers libéré par chunk, touche `P` (chemin + couloir), asserts sur 300 seeds en `#debug`.
 - [ ] Étape 6 — Eau en vertex shader
 - [ ] Étape 7 — Flottaison du bateau
 - [ ] Étape 8 — Nuit et brouillard

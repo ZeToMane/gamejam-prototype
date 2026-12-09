@@ -15,6 +15,10 @@ const config = {
         chunksAhead: 3,
         width: 60, // murs invisibles
         corridorWidth: 7, // couloir protégé autour du chemin
+        pathPointSpacing: 10, // distance en z entre deux points du chemin garanti
+        pathMaxStep: 4, // décalage latéral max entre deux points (m)
+        pathEdgeMargin: 3, // le chemin reste à cette distance (m) des murs, couloir compris
+        startClearLength: 15, // zone sans rocher au départ (m)
     },
     boat: {
         maxSpeedForward: 9,
@@ -40,15 +44,10 @@ const config = {
         minSize: 1.5,
         maxSize: 4,
         hitboxFactor: 1.0, // 1 = cercle inscrit
-        maxActive: 64, // taille du pool de rochers
-        // Rochers posés à la main pour tester la physique (remplacés par les chunks à l'étape 5)
-        test: [
-            { x: 0, z: 25, size: 3, rotation: 0 },
-            { x: -6, z: 40, size: 2.5, rotation: 0.6 },
-            { x: 5, z: 55, size: 4, rotation: 0.3 },
-            { x: -2, z: 70, size: 1.5, rotation: 1.1 },
-            { x: 10, z: 20, size: 3.5, rotation: 0.8 },
-        ],
+        maxActive: 80, // taille du pool de rochers (chunks chargés × perChunk doit y tenir)
+        perChunk: 12, // rochers visés par chunk
+        maxAttempts: 40, // tirages max par chunk (avec rejet)
+        minGap: 1, // espace minimal entre deux rochers (m)
     },
     lamp: {
         angle: 22,

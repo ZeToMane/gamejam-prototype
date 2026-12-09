@@ -11,15 +11,69 @@ export default class DebugOverlay {
     lines!: THREE.LineSegments;
     positions!: Float32Array;
     maxCircles = 3 + config.rocks.maxActive;
+    pathLines!: THREE.LineSegments;
+    pathPositions!: Float32Array;
 
     constructor() {
         this.experience = Experience.instance;
         this.scene = this.experience.scene;
 
         this.setLines();
+        this.setPathLines();
         window.addEventListener("keydown", (e) => {
-            if (e.key.toLowerCase() === "h") this.lines.visible = !this.lines.visible;
+            const key = e.key.toLowerCase();
+            if (key === "h") this.lines.visible = !this.lines.visible;
+            if (key === "p") this.pathLines.visible = !this.pathLines.visible;
         });
+    }
+
+    // Touche P : chemin garanti (jaune) et bords du couloir protégé. Tracé une fois, le niveau ne bouge pas.
+    setPathLines() {
+        const { level } = this.experience;
+        // 3 lignes (axe, bord gauche, bord droit) × (points - 1) segments × 2 sommets
+        this.pathPositions = new Float32Array(3 * (level.pointCount - 1) * 2 * 3);
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(this.pathPositions, 3).setUsage(THREE.DynamicDrawUsage));
+        const material = new THREE.LineBasicMaterial({ color: "#ffd23b", depthTest: false, fog: false });
+        this.pathLines = new THREE.LineSegments(geometry, material);
+        this.pathLines.frustumCulled = false;
+        this.pathLines.renderOrder = 998;
+        this.pathLines.visible = false;
+        this.scene.add(this.pathLines);
+        this.updatePathLines();
+    }
+
+    // Recalculé quand le niveau change (seed, couloir, chemin)
+    private pathVersion = -1;
+    private pathCorridor = -1;
+
+    updatePathLines() {
+        const { level } = this.experience;
+        const half = config.level.corridorWidth / 2;
+        const p = this.pathPositions;
+        let o = 0;
+        for (let k = 0; k < level.pointCount - 1; k++) {
+            const ax = level.pathXs[k];
+            const az = level.pointZ(k);
+            const bx = level.pathXs[k + 1];
+            const bz = level.pointZ(k + 1);
+            // Normale du segment (dans le plan XZ), pour décaler les bords du couloir
+            const len = Math.hypot(bx - ax, bz - az);
+            const nx = (bz - az) / len;
+            const nz = -(bx - ax) / len;
+            for (let side = -1; side <= 1; side++) {
+                p[o++] = ax + nx * half * side;
+                p[o++] = 0.2;
+                p[o++] = az + nz * half * side;
+                p[o++] = bx + nx * half * side;
+                p[o++] = 0.2;
+                p[o++] = bz + nz * half * side;
+            }
+        }
+        const attr = this.pathLines.geometry.getAttribute("position") as THREE.BufferAttribute;
+        attr.needsUpdate = true;
+        this.pathVersion = level.version;
+        this.pathCorridor = config.level.corridorWidth;
     }
 
     setLines() {
@@ -63,6 +117,14 @@ export default class DebugOverlay {
     }
 
     update() {
+        const { level } = this.experience;
+        if (
+            this.pathLines.visible &&
+            (this.pathVersion !== level.version || this.pathCorridor !== config.level.corridorWidth)
+        ) {
+            this.updatePathLines();
+        }
+
         if (!this.lines.visible) return;
         const { boat, alpha, collision } = this.experience;
 
