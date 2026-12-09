@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Experience from "./Experience";
+import config from "./config";
 
 export default class Renderer {
     experience: Experience;
@@ -17,6 +18,7 @@ export default class Renderer {
         this.camera = this.experience.camera;
 
         this.setInstance();
+        this.setDebug();
     }
 
     setInstance() {
@@ -24,9 +26,20 @@ export default class Renderer {
             canvas: this.canvas,
             antialias: true,
         });
-        this.instance.setClearColor("#111111");
+        this.instance.setClearColor(config.atmosphere.color);
         this.instance.setSize(this.sizes.width, this.sizes.height);
         this.instance.setPixelRatio(this.sizes.pixelRatio);
+    }
+
+    setDebug() {
+        const debug = this.experience.debug;
+        if (!debug.active) return;
+
+        const folder = debug.gui.addFolder("Atmosphere");
+        folder
+            .addColor(config.atmosphere, "color")
+            .name("background color")
+            .onChange(() => this.instance.setClearColor(config.atmosphere.color));
     }
 
     resize() {

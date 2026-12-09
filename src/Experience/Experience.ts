@@ -3,6 +3,7 @@ import Sizes from "./Utils/Sizes";
 import Time from "./Utils/Time";
 import Resources from "./Utils/Resources";
 import SoundManager, { type SoundManifest } from "./Utils/SoundManager";
+import Debug from "./Debug/Debug";
 import Controller from "./Controller/Controller";
 import ControllerUI from "./Controller/ControllerUI";
 import Camera from "./Camera";
@@ -16,6 +17,7 @@ export default class Experience {
     canvas!: HTMLCanvasElement;
     sizes!: Sizes;
     time!: Time;
+    debug!: Debug;
     scene!: THREE.Scene;
     resources!: Resources;
     soundManager!: SoundManager;
@@ -32,6 +34,7 @@ export default class Experience {
         this.canvas = canvas;
         this.sizes = new Sizes();
         this.time = new Time();
+        this.debug = new Debug();
         this.scene = new THREE.Scene();
         this.resources = new Resources(sources);
 
@@ -59,9 +62,11 @@ export default class Experience {
     }
 
     update() {
+        this.debug.begin();
         this.controller.update();
         this.controllerUI.update();
         this.world.update();
         this.renderer.update();
+        this.debug.end();
     }
 }
