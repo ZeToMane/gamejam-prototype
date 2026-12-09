@@ -18,10 +18,15 @@ export default class Boat {
     prevZ = 0;
     prevHeading = 0;
 
+    // Hitbox : 3 cercles alignés sur le cap (proue, milieu, poupe), recalculés à chaque pas
+    readonly circleX = new Float64Array(3);
+    readonly circleZ = new Float64Array(3);
+
     constructor(x = 0, z = 0, heading = 0) {
         this.x = this.prevX = x;
         this.z = this.prevZ = z;
         this.heading = this.prevHeading = heading;
+        this.updateCircles();
     }
 
     // Un pas de simulation de durée dt (s)
@@ -53,6 +58,17 @@ export default class Boat {
 
         this.x += this.vx * dt;
         this.z += this.vz * dt;
+        this.updateCircles();
+    }
+
+    updateCircles() {
+        const spacing = config.boat.hitboxSpacing;
+        const dx = Math.sin(this.heading) * spacing;
+        const dz = Math.cos(this.heading) * spacing;
+        for (let i = 0; i < 3; i++) {
+            this.circleX[i] = this.x + dx * (1 - i); // 0 = proue, 2 = poupe
+            this.circleZ[i] = this.z + dz * (1 - i);
+        }
     }
 
     // Valeurs interpolées pour le rendu (alpha entre 0 et 1)

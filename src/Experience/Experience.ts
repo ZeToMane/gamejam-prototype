@@ -16,6 +16,8 @@ import Rng, { deriveSeed } from "./Sim/Rng";
 import Keyboard from "./Input/Keyboard";
 import Mouse from "./Input/Mouse";
 import Boat from "./Sim/Boat";
+import Game from "./Sim/Game";
+import Collision from "./Sim/Collision";
 
 export default class Experience {
     static instance: Experience;
@@ -36,6 +38,8 @@ export default class Experience {
     keyboard!: Keyboard;
     mouse!: Mouse;
     boat!: Boat;
+    game!: Game;
+    collision!: Collision;
 
     seed!: number;
     accumulator = 0;
@@ -65,6 +69,8 @@ export default class Experience {
         this.keyboard = new Keyboard();
         this.mouse = new Mouse();
         this.boat = new Boat();
+        this.game = new Game();
+        this.collision = new Collision();
         this.setDebug();
 
         this.controller = new Controller();
@@ -114,6 +120,15 @@ export default class Experience {
         folder.add(this.inputState, "targetX").name("cible x").listen().disable();
         folder.add(this.inputState, "targetY").name("cible y").listen().disable();
         folder.add(config.loop, "maxSteps", 1, 10, 1).name("pas max / frame");
+
+        const physics = this.debug.gui.addFolder("Physique 2D");
+        physics.add(this.game, "state").name("état de la partie").listen().disable();
+        physics.add(config.boat, "hitboxRadius", 0.2, 1.5, 0.05).name("rayon hitbox bateau");
+        physics.add(config.boat, "hitboxSpacing", 0.2, 1.5, 0.05).name("espacement cercles");
+        physics.add(config.rocks, "hitboxFactor", 0.5, 1.5, 0.05).name("facteur hitbox rochers");
+        physics.add(config.walls, "push", 0, 1, 0.05).name("murs : repoussement");
+        physics.add(config.walls, "bounce", 0, 1, 0.05).name("murs : rebond");
+        physics.add(config.level, "width", 10, 120, 1).name("largeur du niveau");
     }
 
     resize() {
@@ -126,6 +141,7 @@ export default class Experience {
         this.keyboard.update(this.inputState);
         this.mouse.update(this.inputState);
         this.boat.step(config.loop.step, this.inputState);
+        this.collision.step(this.boat, this.game);
         this.stepCount++;
     }
 

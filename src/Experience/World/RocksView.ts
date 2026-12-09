@@ -1,0 +1,47 @@
+import * as THREE from "three";
+import Experience from "../Experience";
+import config from "../config";
+
+// Un seul InstancedMesh de cubes, un par rocher actif de la simulation (lecture seule).
+export default class RocksView {
+    experience: Experience;
+    scene: THREE.Scene;
+    mesh!: THREE.InstancedMesh;
+    version = -1;
+
+    private dummy = new THREE.Object3D();
+
+    constructor() {
+        this.experience = Experience.instance;
+        this.scene = this.experience.scene;
+        this.setMesh();
+    }
+
+    setMesh() {
+        this.mesh = new THREE.InstancedMesh(
+            new THREE.BoxGeometry(1, 1, 1),
+            new THREE.MeshStandardMaterial({ color: "#555a63", roughness: 0.95 }),
+            config.rocks.maxActive,
+        );
+        this.mesh.frustumCulled = false;
+        this.scene.add(this.mesh);
+    }
+
+    update() {
+        const collision = this.experience.collision;
+        if (collision.rocksVersion === this.version) return;
+        this.version = collision.rocksVersion;
+
+        const d = this.dummy;
+        for (let i = 0; i < collision.rockCount; i++) {
+            const size = collision.rockSize[i];
+            d.position.set(collision.rockX[i], size / 2, collision.rockZ[i]);
+            d.rotation.set(0, collision.rockRotation[i], 0);
+            d.scale.set(size, size, size);
+            d.updateMatrix();
+            this.mesh.setMatrixAt(i, d.matrix);
+        }
+        this.mesh.count = collision.rockCount;
+        this.mesh.instanceMatrix.needsUpdate = true;
+    }
+}

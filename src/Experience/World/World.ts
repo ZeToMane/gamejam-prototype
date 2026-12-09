@@ -1,12 +1,16 @@
 import * as THREE from "three";
 import Experience from "../Experience";
 import BoatView from "./BoatView";
+import RocksView from "./RocksView";
+import DebugOverlay from "../Debug/DebugOverlay";
 
 export default class World {
     experience: Experience;
     scene: THREE.Scene;
     resources: Experience["resources"];
     boatView!: BoatView;
+    rocksView!: RocksView;
+    debugOverlay?: DebugOverlay;
     ground!: THREE.Group; // sol temporaire, remplacé par l'eau à l'étape 6
 
     constructor() {
@@ -17,6 +21,8 @@ export default class World {
         this.setGround();
         this.setLights();
         this.boatView = new BoatView();
+        this.rocksView = new RocksView();
+        if (this.experience.debug.active) this.debugOverlay = new DebugOverlay();
 
         this.resources.on("ready", () => {
             // Everything in sources.ts is loaded: build the level here
@@ -58,5 +64,7 @@ export default class World {
         );
 
         this.boatView.update();
+        this.rocksView.update();
+        this.debugOverlay?.update();
     }
 }

@@ -29,11 +29,26 @@ const config = {
         driftGrip: 2.5, // rapidité avec laquelle la vitesse rattrape le cap (1/s), petit = glisse plus
         rollPerAngularSpeed: 0.15, // inclinaison visuelle (rad) par rad/s de rotation, négatif = inverse
         rollResponse: 8, // lissage de l'inclinaison (1/s)
+        hitboxRadius: 0.6, // rayon des 3 cercles (proue, milieu, poupe)
+        hitboxSpacing: 0.9, // distance entre deux cercles voisins le long du cap
+    },
+    walls: {
+        push: 0.3, // part de la pénétration corrigée à chaque pas (0 à 1), petit = plus doux
+        bounce: 0.2, // part de la vitesse latérale renvoyée vers l'intérieur
     },
     rocks: {
         minSize: 1.5,
         maxSize: 4,
         hitboxFactor: 1.0, // 1 = cercle inscrit
+        maxActive: 64, // taille du pool de rochers
+        // Rochers posés à la main pour tester la physique (remplacés par les chunks à l'étape 5)
+        test: [
+            { x: 0, z: 25, size: 3, rotation: 0 },
+            { x: -6, z: 40, size: 2.5, rotation: 0.6 },
+            { x: 5, z: 55, size: 4, rotation: 0.3 },
+            { x: -2, z: 70, size: 1.5, rotation: 1.1 },
+            { x: 10, z: 20, size: 3.5, rotation: 0.8 },
+        ],
     },
     lamp: {
         angle: 22,

@@ -328,7 +328,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 1 — Prise en main du boilerplate : `config.ts` (valeurs section 5), `Debug/Debug.ts` (`#debug` → lil-gui + stats.js), cube et lumières retirés de `World.ts`, `far` et couleur de fond lus dans `config.ts`.
 - [x] Étape 2 — Boucle à pas fixe, RNG, entrées : pas fixe 60 Hz dans `Experience.update()` (réglages dans `config.loop`, surplus abandonné si trop en retard), `Sim/Rng.ts` (mulberry32 + `deriveSeed`, seed via `?seed=`), `InputState`, `Keyboard` (ZQSD + flèches), `Mouse`, section debug « Boucle et entrées ».
 - [x] Étape 3 — Bateau : `Sim/Boat.ts` (gaz, barre dépendant de la vitesse, dérive, état précédent), `World/BoatView.ts` (pavé interpolé, roulis), sol temporaire + grille, caméra de suivi amortie ; cap 0 = +Z, droite = cap qui diminue ; réglages dans `config.boat` / `config.camera` et lil-gui.
-- [ ] Étape 4 — Physique 2D en cercles
+- [x] Étape 4 — Physique 2D en cercles : `Sim/Collision.ts` (cercle-cercle, pool de rochers, murs doux), `Sim/Game.ts` (`playing`/`won`/`lost`), hitbox bateau en 3 cercles, 5 rochers de test dans `config.rocks.test`, `World/RocksView.ts`, `Debug/DebugOverlay.ts` (touche `H`).
 - [ ] Étape 5 — Chunks simplifiés et rochers
 - [ ] Étape 6 — Eau en vertex shader
 - [ ] Étape 7 — Flottaison du bateau
