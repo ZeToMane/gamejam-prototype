@@ -18,7 +18,6 @@ export default class Renderer {
         this.camera = this.experience.camera;
 
         this.setInstance();
-        this.setDebug();
     }
 
     setInstance() {
@@ -26,20 +25,9 @@ export default class Renderer {
             canvas: this.canvas,
             antialias: true,
         });
-        this.instance.setClearColor(config.atmosphere.color);
+        this.instance.setClearColor(config.atmosphere.color); // tenu à jour par World/Atmosphere
         this.instance.setSize(this.sizes.width, this.sizes.height);
         this.instance.setPixelRatio(this.sizes.pixelRatio);
-    }
-
-    setDebug() {
-        const debug = this.experience.debug;
-        if (!debug.active) return;
-
-        const folder = debug.gui.addFolder("Atmosphere");
-        folder
-            .addColor(config.atmosphere, "color")
-            .name("background color")
-            .onChange(() => this.instance.setClearColor(config.atmosphere.color));
     }
 
     resize() {

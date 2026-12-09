@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Experience from "../Experience";
+import Atmosphere from "./Atmosphere";
 import Waves from "./Waves";
 import Water from "./Water";
 import BoatView from "./BoatView";
@@ -10,6 +11,7 @@ export default class World {
     experience: Experience;
     scene: THREE.Scene;
     resources: Experience["resources"];
+    atmosphere!: Atmosphere;
     waves!: Waves;
     water!: Water;
     boatView!: BoatView;
@@ -21,7 +23,7 @@ export default class World {
         this.scene = this.experience.scene;
         this.resources = this.experience.resources;
 
-        this.setLights();
+        this.atmosphere = new Atmosphere();
         this.waves = new Waves();
         this.water = new Water(this.waves);
         this.boatView = new BoatView(this.waves);
@@ -31,14 +33,6 @@ export default class World {
         this.resources.on("ready", () => {
             // Everything in sources.ts is loaded: build the level here
         });
-    }
-
-    // Temporaire : lumière de travail, retirée à l'étape 8
-    setLights() {
-        this.scene.add(new THREE.HemisphereLight("#9fb4d8", "#1b2638", 1.2));
-        const sun = new THREE.DirectionalLight("#ffffff", 2);
-        sun.position.set(5, 10, 3);
-        this.scene.add(sun);
     }
 
     update() {

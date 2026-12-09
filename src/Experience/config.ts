@@ -57,6 +57,8 @@ const config = {
         maxAttempts: 40, // tirages max par chunk (avec rejet)
         minGap: 1, // espace minimal entre deux rochers (m)
         sink: 0.6, // base enfoncée sous le niveau moyen de l'eau (m)
+        color: "#2b2e33", // gris foncé, sans emissive
+        roughness: 1,
     },
     lamp: {
         angle: 22,
@@ -68,6 +70,10 @@ const config = {
     atmosphere: {
         color: "#03060d", // fond + brouillard, bleu nuit presque noir
         fogDensity: 0.04,
+        // Seule lumière permanente : très faible, aucune lumière directionnelle
+        hemisphere: { skyColor: "#2a3a5c", groundColor: "#05080f", intensity: 0.08 },
+        // Touche L en #debug : lumière globale (et brouillard coupé) pour voir tout le niveau
+        debugLight: { hemisphereIntensity: 1.2, directionalIntensity: 2 },
     },
     water: {
         segments: 150,

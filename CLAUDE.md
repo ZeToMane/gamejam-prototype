@@ -332,7 +332,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 5 — Chunks simplifiés et rochers : `Sim/Level.ts` (chemin garanti précalculé, chaîné de chunk en chunk, rochers par chunk avec rejet couloir / chevauchement, dernier chunk et départ dégagés), `Sim/Chunks.ts` (1 derrière, 3 devant), pool de rochers libéré par chunk, touche `P` (chemin + couloir), asserts sur 300 seeds en `#debug`.
 - [x] Étape 6 — Eau en vertex shader : `World/Waves.ts` (somme de 3 sinus directionnels, hauteur seule pour un jumeau CPU direct, `heightAt` déjà prêt), `World/Water.ts` (plan 200 m / 150 segments qui suit le bateau par cellule, `onBeforeCompile` : vague + normales analytiques), sol temporaire retiré, réglages dans `config.water` et lil-gui (« Eau », « Vagues »).
 - [x] Étape 7 — Flottaison du bateau : `BoatView` lit la hauteur de l'eau en 4 points (proue, poupe, bâbord, tribord) via `Waves.heightAt` → hauteur, tangage, roulis amortis (`config.boat.float`), rochers enfoncés de `config.rocks.sink`, cube sonde de vague en `#debug`.
-- [ ] Étape 8 — Nuit et brouillard
+- [x] Étape 8 — Nuit et brouillard : `World/Atmosphere.ts` (fond + `FogExp2` + `clearColor` de même couleur, `HemisphereLight` très faible, réglages « Atmosphère »), lumière de travail retirée, rochers gris foncé rugueux (`config.rocks.color` / `roughness`), touche `L` en `#debug` : lumière globale + brouillard coupé.
 - [ ] Étape 9 — Lampe du bateau
 - [ ] Étape 10 — Cônes de lumière visibles
 - [ ] Étape 11 — Le phare

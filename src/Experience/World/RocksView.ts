@@ -23,13 +23,16 @@ export default class RocksView {
         if (!debug.active) return;
 
         const folder = debug.gui.addFolder("Rochers");
+        const material = this.mesh.material as THREE.MeshStandardMaterial;
+        folder.addColor(config.rocks, "color").name("couleur").onChange(() => material.color.set(config.rocks.color));
+        folder.add(config.rocks, "roughness", 0, 1, 0.01).name("rugosité").onChange(() => (material.roughness = config.rocks.roughness));
         folder.add(config.rocks, "sink", 0, 2, 0.05).name("enfoncement (m)").onChange(() => (this.version = -1));
     }
 
     setMesh() {
         this.mesh = new THREE.InstancedMesh(
             new THREE.BoxGeometry(1, 1, 1),
-            new THREE.MeshStandardMaterial({ color: "#555a63", roughness: 0.95 }),
+            new THREE.MeshStandardMaterial({ color: config.rocks.color, roughness: config.rocks.roughness }),
             config.rocks.maxActive,
         );
         this.mesh.frustumCulled = false;
