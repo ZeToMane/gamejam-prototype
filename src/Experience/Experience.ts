@@ -15,6 +15,7 @@ import InputState from "./Sim/InputState";
 import Rng, { deriveSeed } from "./Sim/Rng";
 import Keyboard from "./Input/Keyboard";
 import Mouse from "./Input/Mouse";
+import Boat from "./Sim/Boat";
 
 export default class Experience {
     static instance: Experience;
@@ -34,6 +35,7 @@ export default class Experience {
     inputState!: InputState;
     keyboard!: Keyboard;
     mouse!: Mouse;
+    boat!: Boat;
 
     seed!: number;
     accumulator = 0;
@@ -62,6 +64,7 @@ export default class Experience {
         this.inputState = new InputState();
         this.keyboard = new Keyboard();
         this.mouse = new Mouse();
+        this.boat = new Boat();
         this.setDebug();
 
         this.controller = new Controller();
@@ -118,10 +121,11 @@ export default class Experience {
         this.renderer.resize();
     }
 
-    // Un pas de simulation (60 Hz). La logique de Sim/ viendra ici.
+    // Un pas de simulation (60 Hz)
     fixedUpdate() {
         this.keyboard.update(this.inputState);
         this.mouse.update(this.inputState);
+        this.boat.step(config.loop.step, this.inputState);
         this.stepCount++;
     }
 
@@ -144,6 +148,7 @@ export default class Experience {
         this.alpha = this.accumulator / step;
 
         this.world.update();
+        this.camera.update();
         this.renderer.update();
         this.debug.end();
     }

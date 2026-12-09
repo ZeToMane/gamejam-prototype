@@ -20,6 +20,15 @@ const config = {
         maxSpeedForward: 9,
         maxSpeedBackwardRatio: 0.3, // part de la vitesse avant
         size: { x: 1.2, y: 0.6, z: 3 },
+        acceleration: 5, // gaz à fond (m/s²)
+        brakeAcceleration: 8, // freinage / marche arrière (m/s²)
+        drag: 0.5, // frottement de l'eau, proportionnel à la vitesse (1/s)
+        turnRate: 70, // vitesse de rotation max de la barre (°/s)
+        turnSpeedRef: 3, // vitesse (m/s) à partir de laquelle la barre est à plein effet
+        turnResponse: 4, // rapidité avec laquelle la rotation rattrape la consigne (1/s)
+        driftGrip: 2.5, // rapidité avec laquelle la vitesse rattrape le cap (1/s), petit = glisse plus
+        rollPerAngularSpeed: 0.15, // inclinaison visuelle (rad) par rad/s de rotation, négatif = inverse
+        rollResponse: 8, // lissage de l'inclinaison (1/s)
     },
     rocks: {
         minSize: 1.5,
@@ -48,6 +57,11 @@ const config = {
     },
     camera: {
         far: 1500,
+        distance: 14, // derrière le bateau (m)
+        height: 7, // au-dessus de l'eau (m)
+        lookAhead: 8, // point visé devant le bateau (m)
+        positionSmoothing: 6, // suivi de la position (1/s), petit = plus mou
+        headingSmoothing: 3, // suivi du cap (1/s)
     },
 };
 
