@@ -15,6 +15,15 @@ export default class RocksView {
         this.experience = Experience.instance;
         this.scene = this.experience.scene;
         this.setMesh();
+        this.setDebug();
+    }
+
+    setDebug() {
+        const debug = this.experience.debug;
+        if (!debug.active) return;
+
+        const folder = debug.gui.addFolder("Rochers");
+        folder.add(config.rocks, "sink", 0, 2, 0.05).name("enfoncement (m)").onChange(() => (this.version = -1));
     }
 
     setMesh() {
@@ -35,7 +44,7 @@ export default class RocksView {
         const d = this.dummy;
         for (let i = 0; i < collision.rockCount; i++) {
             const size = collision.rockSize[i];
-            d.position.set(collision.rockX[i], size / 2, collision.rockZ[i]);
+            d.position.set(collision.rockX[i], size / 2 - config.rocks.sink, collision.rockZ[i]);
             d.rotation.set(0, collision.rockRotation[i], 0);
             d.scale.set(size, size, size);
             d.updateMatrix();

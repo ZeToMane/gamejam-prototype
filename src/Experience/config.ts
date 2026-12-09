@@ -35,6 +35,14 @@ const config = {
         rollResponse: 8, // lissage de l'inclinaison (1/s)
         hitboxRadius: 0.6, // rayon des 3 cercles (proue, milieu, poupe)
         hitboxSpacing: 0.9, // distance entre deux cercles voisins le long du cap
+        // Flottaison (purement visuelle) : hauteur de l'eau en 4 points sous la coque
+        float: {
+            draft: 0.25, // tirant d'eau : partie de la coque sous la surface (m)
+            sampleSpread: 0.8, // position des 4 points, en part de la demi-longueur / demi-largeur
+            tiltFactor: 1, // part de la pente de l'eau reprise en tangage / roulis
+            heightResponse: 14, // rapidité du suivi de la hauteur (1/s), grand = colle aux vagues
+            tiltResponse: 10, // rapidité du suivi du tangage et du roulis (1/s)
+        },
     },
     walls: {
         push: 0.3, // part de la pénétration corrigée à chaque pas (0 à 1), petit = plus doux
@@ -48,6 +56,7 @@ const config = {
         perChunk: 12, // rochers visés par chunk
         maxAttempts: 40, // tirages max par chunk (avec rejet)
         minGap: 1, // espace minimal entre deux rochers (m)
+        sink: 0.6, // base enfoncée sous le niveau moyen de l'eau (m)
     },
     lamp: {
         angle: 22,
@@ -79,6 +88,12 @@ const config = {
         turnPeriod: 7, // secondes par tour
         towerRadius: 4,
         towerHeight: 25,
+    },
+    debug: {
+        waveProbe: true, // petit cube posé sur l'eau à la hauteur calculée sur le CPU
+        probeForward: 5, // position du cube par rapport au bateau (m)
+        probeSide: 3,
+        probeSize: 0.3,
     },
     camera: {
         far: 1500,

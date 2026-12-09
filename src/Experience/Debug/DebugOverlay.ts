@@ -13,6 +13,7 @@ export default class DebugOverlay {
     maxCircles = 3 + config.rocks.maxActive;
     pathLines!: THREE.LineSegments;
     pathPositions!: Float32Array;
+    probe!: THREE.Mesh;
 
     constructor() {
         this.experience = Experience.instance;
@@ -20,11 +21,42 @@ export default class DebugOverlay {
 
         this.setLines();
         this.setPathLines();
+        this.setProbe();
         window.addEventListener("keydown", (e) => {
             const key = e.key.toLowerCase();
             if (key === "h") this.lines.visible = !this.lines.visible;
             if (key === "p") this.pathLines.visible = !this.pathLines.visible;
         });
+    }
+
+    // Petit cube posé à la hauteur de l'eau calculée sur le CPU : il doit coller à la surface du shader
+    setProbe() {
+        const c = config.debug;
+        this.probe = new THREE.Mesh(
+            new THREE.BoxGeometry(1, 1, 1),
+            new THREE.MeshBasicMaterial({ color: "#3bff9d", fog: false }),
+        );
+        this.scene.add(this.probe);
+
+        const folder = this.experience.debug.gui.addFolder("Sonde de vague");
+        folder.add(c, "waveProbe").name("afficher");
+        folder.add(c, "probeForward", -20, 20, 0.5).name("devant (m)");
+        folder.add(c, "probeSide", -20, 20, 0.5).name("côté (m)");
+        folder.add(c, "probeSize", 0.05, 2, 0.05).name("taille (m)");
+    }
+
+    updateProbe() {
+        const c = config.debug;
+        this.probe.visible = c.waveProbe;
+        if (!c.waveProbe) return;
+
+        const { boat, alpha, world } = this.experience;
+        const h = boat.lerpHeading(alpha);
+        const x = boat.lerpX(alpha) + Math.sin(h) * c.probeForward + Math.cos(h) * c.probeSide;
+        const z = boat.lerpZ(alpha) + Math.cos(h) * c.probeForward - Math.sin(h) * c.probeSide;
+        // Centre du cube sur la surface : à moitié immergé
+        this.probe.position.set(x, world.waves.heightAt(x, z), z);
+        this.probe.scale.setScalar(c.probeSize);
     }
 
     // Touche P : chemin garanti (jaune) et bords du couloir protégé. Tracé une fois, le niveau ne bouge pas.
@@ -124,6 +156,7 @@ export default class DebugOverlay {
         ) {
             this.updatePathLines();
         }
+        this.updateProbe();
 
         if (!this.lines.visible) return;
         const { boat, alpha, collision } = this.experience;

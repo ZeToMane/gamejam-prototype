@@ -24,7 +24,7 @@ export default class World {
         this.setLights();
         this.waves = new Waves();
         this.water = new Water(this.waves);
-        this.boatView = new BoatView();
+        this.boatView = new BoatView(this.waves);
         this.rocksView = new RocksView();
         if (this.experience.debug.active) this.debugOverlay = new DebugOverlay();
 
