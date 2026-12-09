@@ -26,6 +26,11 @@ export default class Lighthouse {
     pivot!: THREE.Group;
     beamMaterial!: BeamMaterial;
     beams: THREE.Mesh[] = [];
+    baseLight!: THREE.PointLight;
+    baseLamp!: THREE.Mesh;
+    baseLampMaterial!: THREE.MeshBasicMaterial;
+    sweepHolders: THREE.Object3D[] = []; // un par faisceau : porte la SpotLight et sa cible
+    sweepLights: THREE.SpotLight[] = [];
 
     levelVersion = -1;
     flash = 0; // lecture debug
@@ -40,6 +45,8 @@ export default class Lighthouse {
         this.setLantern();
         this.setHalo();
         this.setBeams();
+        this.setBaseLight();
+        this.setSweepLights();
         this.applySettings();
         this.setDebug();
     }
@@ -112,6 +119,32 @@ export default class Lighthouse {
         }
     }
 
+    // Lumière au pied de la tour + petite lanterne visible au même endroit
+    setBaseLight() {
+        this.baseLight = new THREE.PointLight();
+        this.baseLampMaterial = new THREE.MeshBasicMaterial({ fog: false }); // repère visible de loin
+        this.baseLamp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), this.baseLampMaterial);
+        this.group.add(this.baseLight, this.baseLamp);
+    }
+
+    // Une SpotLight par faisceau, sur le même pivot tournant. Ordre YXZ comme les faisceaux :
+    // le support est incliné (x) puis tourné d'un demi-tour (y) pour le second.
+    setSweepLights() {
+        for (let i = 0; i < 2; i++) {
+            const holder = new THREE.Object3D();
+            holder.rotation.order = "YXZ";
+            holder.rotation.y = i * Math.PI;
+            const light = new THREE.SpotLight();
+            const target = new THREE.Object3D();
+            target.position.set(0, 0, 100); // le long de +Z local : la direction du faisceau
+            light.target = target;
+            holder.add(light, target);
+            this.pivot.add(holder);
+            this.sweepHolders.push(holder);
+            this.sweepLights.push(light);
+        }
+    }
+
     applySettings() {
         const c = config.lighthouse;
         this.towerMaterial.color.set(c.towerColor);
@@ -131,6 +164,27 @@ export default class Lighthouse {
         for (const beam of this.beams) {
             beam.scale.set(radius, radius, c.beam.length);
             beam.rotation.x = c.beam.tilt * DEG;
+        }
+
+        const b = c.base;
+        this.baseLight.color.set(b.color);
+        this.baseLight.intensity = b.intensity;
+        this.baseLight.distance = b.distance;
+        this.baseLight.decay = b.decay;
+        this.baseLight.position.set(0, b.height, -(c.towerRadius + b.offset));
+        this.baseLampMaterial.color.set(b.color);
+        this.baseLamp.position.copy(this.baseLight.position);
+        this.baseLamp.scale.setScalar(b.lampSize / 0.5);
+
+        const s = c.sweep;
+        for (let i = 0; i < 2; i++) {
+            const light = this.sweepLights[i];
+            light.color.set(s.color);
+            light.distance = c.beam.length * 1.5; // un peu au-delà du cône : la tache sur l'eau reste entière
+            light.decay = s.decay;
+            light.angle = c.beam.angle * DEG;
+            light.penumbra = s.penumbra;
+            this.sweepHolders[i].rotation.x = c.beam.tilt * DEG;
         }
     }
 
@@ -174,8 +228,23 @@ export default class Lighthouse {
         beam.add(c.beam, "edgeFalloff", 0.1, 8, 0.05).name("baisse bords").onChange(apply);
         beam.add(c.beam, "fog").name("brouillard").onChange(apply);
         beam.add(c.beam, "length", 20, 600, 5).name("longueur").onChange(apply);
-        beam.add(c.beam, "angle", 1, 20, 0.5).name("demi-angle (°)").onChange(apply);
-        beam.add(c.beam, "tilt", -10, 20, 0.5).name("inclinaison (°)").onChange(apply);
+        beam.add(c.beam, "angle", 1, 30, 0.5).name("demi-angle (°)").onChange(apply);
+        beam.add(c.beam, "tilt", -10, 60, 0.5).name("inclinaison (°)").onChange(apply);
+
+        const base = folder.addFolder("Lumière du pied");
+        base.addColor(c.base, "color").name("couleur").onChange(apply);
+        base.add(c.base, "intensity", 0, 1000, 1).name("intensité").onChange(apply);
+        base.add(c.base, "distance", 5, 100, 1).name("portée").onChange(apply);
+        base.add(c.base, "decay", 0, 2, 0.05).name("atténuation").onChange(apply);
+        base.add(c.base, "height", 0, 20, 0.1).name("hauteur").onChange(apply);
+        base.add(c.base, "offset", 0, 10, 0.1).name("écart au mur").onChange(apply);
+        base.add(c.base, "lampSize", 0, 2, 0.05).name("taille lanterne").onChange(apply);
+
+        const sweep = folder.addFolder("Lumière des projecteurs");
+        sweep.addColor(c.sweep, "color").name("couleur").onChange(apply);
+        sweep.add(c.sweep, "intensity", 0, 20000, 10).name("intensité");
+        sweep.add(c.sweep, "decay", 0, 2, 0.05).name("atténuation").onChange(apply);
+        sweep.add(c.sweep, "penumbra", 0, 1, 0.01).name("pénombre").onChange(apply);
     }
 
     update() {
@@ -212,6 +281,8 @@ export default class Lighthouse {
         const g = config.game;
         const glow = game.state === "won" ? 1 + (g.winGlow - 1) * Math.min(1, game.stateTime / g.winGlowDuration) : 1;
         this.beamMaterial.uniforms.uIntensity.value = c.beam.intensity * glow;
+        this.sweepLights[0].intensity = c.sweep.intensity * glow;
+        this.sweepLights[1].intensity = c.sweep.intensity * glow;
 
         this.haloMaterial.color
             .copy(this.haloColor)

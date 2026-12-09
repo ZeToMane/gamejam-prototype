@@ -8,7 +8,7 @@ export default class Boat {
     x = 0;
     z = 0;
     heading = 0; // rad, jamais ramené dans [-π, π]
-    speed = 0; // vitesse le long du cap (m/s), négative en marche arrière
+    speed = 0; // vitesse le long du cap (m/s), jamais négative
     vx = 0; // vitesse réelle (dérive)
     vz = 0;
     angularVelocity = 0; // rad/s, positif = vers la gauche
@@ -51,17 +51,32 @@ export default class Boat {
         this.prevZ = this.z;
         this.prevHeading = this.heading;
 
-        // Gaz : accélération, freinage / marche arrière, frottement
-        const push = input.throttle > 0 ? c.acceleration : c.brakeAcceleration;
-        this.speed += (push * input.throttle - c.drag * this.speed) * dt;
-        const maxBackward = c.maxSpeedForward * c.maxSpeedBackwardRatio;
-        this.speed = Math.min(c.maxSpeedForward, Math.max(-maxBackward, this.speed));
+        // Gaz : le bateau avance toujours. Repos = croisière, gaz = vitesse max,
+        // frein = vitesse mini (jamais d'arrêt ni de marche arrière).
+        let target = c.cruiseSpeed;
+        let rate = this.speed > c.cruiseSpeed ? c.coastDeceleration : c.acceleration;
+        if (input.throttle > 0) {
+            target = c.maxSpeedForward;
+            rate = c.acceleration;
+        } else if (input.throttle < 0) {
+            target = c.minSpeed;
+            rate = this.speed > c.minSpeed ? c.brakeAcceleration : c.acceleration;
+        }
+        const change = rate * dt;
+        this.speed += Math.min(change, Math.max(-change, target - this.speed));
 
-        // Barre : quasi nulle à l'arrêt, inversée en marche arrière. Droite = cap qui diminue.
-        const speedFactor = Math.min(1, Math.max(-1, this.speed / c.turnSpeedRef));
+        // Barre : quasi nulle à l'arrêt. Droite = cap qui diminue.
+        const speedFactor = Math.min(1, Math.max(0, this.speed / c.turnSpeedRef));
         const targetTurn = -input.steer * c.turnRate * DEG * speedFactor;
         this.angularVelocity += (targetTurn - this.angularVelocity) * (1 - Math.exp(-c.turnResponse * dt));
         this.heading += this.angularVelocity * dt;
+
+        // Toujours vers l'avant : cap borné autour de +Z, la rotation s'annule contre la limite
+        const maxHeading = c.maxHeadingAngle * DEG;
+        if (this.heading > maxHeading || this.heading < -maxHeading) {
+            this.heading = Math.min(maxHeading, Math.max(-maxHeading, this.heading));
+            this.angularVelocity = 0;
+        }
 
         // Dérive : la vitesse réelle rattrape la direction du cap
         const wantedX = Math.sin(this.heading) * this.speed;

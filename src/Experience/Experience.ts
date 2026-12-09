@@ -123,22 +123,28 @@ export default class Experience {
     // Vérification en mode debug : même seed → mêmes rochers, aucun rocher dans le couloir
     checkLevel() {
         const check = new Level(0);
-        const first = new Float64Array(4 * 64);
+        const first = new Float64Array(4 * 96);
+        const counts = new Int32Array(check.chunkCount);
+        const window = config.level.chunksBehind + 1 + config.level.chunksAhead;
         const seeds = 300;
         let corridorOk = true;
+        let exitsOk = true;
         let deterministic = true;
-        let maxCount = 0;
+        let maxLoaded = 0; // pire nombre de rochers sur une fenêtre de chunks chargés
 
         for (let seed = 0; seed < seeds; seed++) {
             check.generate(seed);
             for (let chunk = 0; chunk < check.chunkCount; chunk++) {
                 const count = check.generateRocks(chunk);
-                maxCount = Math.max(maxCount, count);
+                counts[chunk] = count;
                 for (let i = 0; i < count; i++) {
                     const reach = check.rockSize[i] * Math.SQRT1_2;
-                    if (check.distanceToPath(check.rockX[i], check.rockZ[i]) < config.level.corridorWidth / 2 + reach) {
+                    const clear = config.level.corridorWidth / 2 + reach;
+                    if (check.distanceToRoutes(chunk, check.rockX[i], check.rockZ[i], clear) < clear) {
                         corridorOk = false;
                     }
+                    const radius = (check.rockSize[i] / 2) * config.rocks.hitboxFactor;
+                    if (check.blocksExit(chunk, check.rockX[i], check.rockZ[i], radius - 1e-6)) exitsOk = false;
                     first[i * 4] = check.rockX[i];
                     first[i * 4 + 1] = check.rockZ[i];
                     first[i * 4 + 2] = check.rockSize[i];
@@ -157,12 +163,18 @@ export default class Experience {
                     }
                 }
             }
+            for (let start = 0; start + window <= check.chunkCount; start++) {
+                let sum = 0;
+                for (let c = start; c < start + window; c++) sum += counts[c];
+                maxLoaded = Math.max(maxLoaded, sum);
+            }
         }
         console.assert(corridorOk, "Level : un rocher empiète sur le couloir protégé");
+        console.assert(exitsOk, "Level : un rocher bouche la sortie d'un cul-de-sac");
         console.assert(deterministic, "Level : même seed, rochers différents");
         console.assert(
-            maxCount * (config.level.chunksBehind + 1 + config.level.chunksAhead) <= config.rocks.maxActive,
-            "Level : le pool de rochers est trop petit pour les chunks chargés",
+            maxLoaded <= config.rocks.maxActive,
+            `Level : le pool de rochers est trop petit pour les chunks chargés (${maxLoaded})`,
         );
     }
 
@@ -191,8 +203,20 @@ export default class Experience {
         const level = this.debug.gui.addFolder("Niveau et chunks");
         level.add(this.collision, "rockCount").name("rochers actifs").listen().disable();
         level.add(this.chunks, "loadedCount").name("chunks chargés").listen().disable();
-        level.add(config.level, "corridorWidth", 3, 20, 0.5).name("largeur du couloir");
-        level.add(config.level, "pathMaxStep", 0, 8, 0.5).name("chemin : décalage max");
+        level.add(config.level, "corridorWidth", 1.5, 20, 0.5).name("largeur du couloir");
+        level.add(config.level, "pathMaxSlope", 0, 10, 0.5).name("chemin : décalage max");
+        level.add(config.level, "pathTurn", 0, 6, 0.1).name("chemin : virages");
+        const branch = config.level.branch;
+        level.add(branch, "chance", 0, 1, 0.05).name("routes : chance");
+        level.add(branch, "minLength", 20, 100, 1).name("routes : long. min");
+        level.add(branch, "maxLength", 20, 100, 1).name("routes : long. max");
+        level.add(branch, "minAmplitude", 2, 25, 0.5).name("routes : écart min");
+        level.add(branch, "maxAmplitude", 2, 25, 0.5).name("routes : écart max");
+        const deadEnd = config.level.deadEnd;
+        level.add(deadEnd, "chance", 0, 1, 0.05).name("culs-de-sac : chance");
+        level.add(deadEnd, "minLength", 10, 50, 1).name("culs-de-sac : long. min");
+        level.add(deadEnd, "maxLength", 10, 50, 1).name("culs-de-sac : long. max");
+        level.add(deadEnd, "spread", 0.2, 1.5, 0.05).name("culs-de-sac : écart");
         level.add(config.rocks, "perChunk", 0, 20, 1).name("rochers / chunk");
         level.add(config.rocks, "minGap", 0, 5, 0.5).name("espace min rochers");
         level.add(config.level, "chunksBehind", 0, 3, 1).name("chunks derrière");
@@ -243,8 +267,9 @@ export default class Experience {
         this.keyboard.update(this.inputState);
         this.mouse.update(this.inputState);
         this.game.step(config.loop.step, this.inputState);
-        if (this.game.state === "playing") this.boat.step(config.loop.step, this.inputState);
-        else this.boat.stop(); // arrêt net à la victoire comme à la défaite
+        // Immobile jusqu'au premier input, arrêt net à la victoire comme à la défaite
+        if (this.game.state === "playing" && this.game.started) this.boat.step(config.loop.step, this.inputState);
+        else this.boat.stop();
         this.chunks.update(this.boat.z);
         this.collision.step(this.boat, this.game, this.level);
         this.stepCount++;

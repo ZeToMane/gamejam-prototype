@@ -10,7 +10,13 @@ export default class BoatView {
     experience: Experience;
     scene: THREE.Scene;
     waves: Waves;
-    mesh!: THREE.Mesh;
+    group!: THREE.Group; // position + cap + inclinaison
+    mesh!: THREE.Mesh; // coque, mise à l'échelle
+    hullMaterial!: THREE.MeshStandardMaterial;
+    portLight!: THREE.Mesh;
+    starboardLight!: THREE.Mesh;
+    sternLight!: THREE.Mesh;
+    glow!: THREE.PointLight;
     roll = 0; // inclinaison due aux virages
 
     // Flottaison, lissée
@@ -25,17 +31,65 @@ export default class BoatView {
         this.waves = waves;
 
         this.setMesh();
+        this.setLights();
         this.setDebug();
     }
 
     setMesh() {
-        this.mesh = new THREE.Mesh(
-            new THREE.BoxGeometry(1, 1, 1), // mis à l'échelle dans update()
-            new THREE.MeshStandardMaterial({ color: "#d8dde6", roughness: 0.6 }),
-        );
-        this.mesh.rotation.order = "YXZ"; // cap d'abord, puis inclinaison dans le repère du bateau
+        this.group = new THREE.Group();
+        this.group.rotation.order = "YXZ"; // cap d'abord, puis inclinaison dans le repère du bateau
+        this.scene.add(this.group);
+
+        this.hullMaterial = new THREE.MeshStandardMaterial({
+            color: "#d8dde6",
+            roughness: 0.6,
+            emissive: config.boat.lights.hullEmissive,
+        });
+        this.mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.hullMaterial); // mis à l'échelle dans update()
         this.mesh.castShadow = true; // utile seulement si config.lamp.shadows
-        this.scene.add(this.mesh);
+        this.group.add(this.mesh);
+    }
+
+    // Feux de navigation : rouge à bâbord (+X local), vert à tribord, blanc à la poupe
+    setLights() {
+        const c = config.boat.lights;
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        const light = (color: string) => {
+            const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, fog: false }));
+            this.group.add(mesh);
+            return mesh;
+        };
+        this.portLight = light(c.port);
+        this.starboardLight = light(c.starboard);
+        this.sternLight = light(c.stern);
+
+        this.glow = new THREE.PointLight();
+        this.group.add(this.glow);
+        this.applyGlow();
+    }
+
+    applyGlow() {
+        const c = config.boat.lights;
+        this.glow.color.set(c.glowColor);
+        this.glow.intensity = c.glowIntensity;
+        this.glow.distance = c.glowDistance;
+        this.glow.decay = c.glowDecay;
+        this.glow.position.y = c.glowHeight;
+    }
+
+    // Taille de la coque et position des feux (suivent les réglages de taille)
+    placeParts() {
+        const c = config.boat;
+        const l = c.lights;
+        const y = c.size.y + l.height; // le groupe est posé au bas de la coque
+        this.mesh.scale.set(c.size.x, c.size.y, c.size.z);
+        this.mesh.position.y = c.size.y / 2;
+        this.portLight.position.set(c.size.x / 2, y, c.size.z * 0.2);
+        this.starboardLight.position.set(-c.size.x / 2, y, c.size.z * 0.2);
+        this.sternLight.position.set(0, y, -c.size.z / 2);
+        this.portLight.scale.setScalar(l.size);
+        this.starboardLight.scale.setScalar(l.size);
+        this.sternLight.scale.setScalar(l.size);
     }
 
     setDebug() {
@@ -52,10 +106,12 @@ export default class BoatView {
         state.add(boat, "z").listen().disable();
 
         folder.add(c, "maxSpeedForward", 1, 30, 0.5).name("vitesse max avant");
-        folder.add(c, "maxSpeedBackwardRatio", 0, 1, 0.05).name("ratio arrière");
+        folder.add(c, "cruiseSpeed", 0.5, 10, 0.1).name("vitesse croisière");
+        folder.add(c, "minSpeed", 0.1, 5, 0.1).name("vitesse mini (frein)");
+        folder.add(c, "maxHeadingAngle", 20, 120, 1).name("cap max (°)");
         folder.add(c, "acceleration", 0.5, 20, 0.5).name("accélération");
         folder.add(c, "brakeAcceleration", 0.5, 30, 0.5).name("freinage");
-        folder.add(c, "drag", 0, 3, 0.05).name("frottement");
+        folder.add(c, "coastDeceleration", 0.1, 10, 0.1).name("retour croisière");
         folder.add(c, "turnRate", 10, 180, 1).name("rotation max (°/s)");
         folder.add(c, "turnSpeedRef", 0.5, 10, 0.5).name("vitesse barre pleine");
         folder.add(c, "turnResponse", 0.5, 20, 0.5).name("réactivité barre");
@@ -65,6 +121,17 @@ export default class BoatView {
         folder.add(c.size, "x", 0.2, 4, 0.1).name("largeur");
         folder.add(c.size, "y", 0.2, 3, 0.1).name("hauteur");
         folder.add(c.size, "z", 0.5, 8, 0.1).name("longueur");
+
+        const lights = folder.addFolder("Feux");
+        lights.add(c.lights, "size", 0.02, 0.5, 0.01).name("taille");
+        lights.add(c.lights, "height", 0, 1, 0.01).name("hauteur");
+        const glow = () => this.applyGlow();
+        lights.addColor(c.lights, "glowColor").name("lumière : couleur").onChange(glow);
+        lights.add(c.lights, "glowIntensity", 0, 30, 0.1).name("lumière : intensité").onChange(glow);
+        lights.add(c.lights, "glowDistance", 1, 30, 0.5).name("lumière : portée").onChange(glow);
+        lights.add(c.lights, "glowDecay", 0, 2, 0.05).name("lumière : atténuation").onChange(glow);
+        lights.add(c.lights, "glowHeight", 0, 4, 0.05).name("lumière : hauteur").onChange(glow);
+        lights.addColor(c.lights, "hullEmissive").name("lueur coque").onChange(() => this.hullMaterial.emissive.set(c.lights.hullEmissive));
 
         const f = c.float;
         const float = debug.gui.addFolder("Flottaison");
@@ -89,9 +156,9 @@ export default class BoatView {
         const heading = boat.lerpHeading(alpha);
         this.updateFloat(x, z, heading, dt);
 
-        this.mesh.scale.set(c.size.x, c.size.y, c.size.z);
-        this.mesh.position.set(x, this.floatY + c.size.y / 2 - c.float.draft, z);
-        this.mesh.rotation.set(this.floatPitch, heading, this.roll + this.floatRoll);
+        this.placeParts();
+        this.group.position.set(x, this.floatY - c.float.draft, z);
+        this.group.rotation.set(this.floatPitch, heading, this.roll + this.floatRoll);
     }
 
     reset() {

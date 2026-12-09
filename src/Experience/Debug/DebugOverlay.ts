@@ -3,6 +3,8 @@ import Experience from "../Experience";
 import config from "../config";
 
 const SEGMENTS = 24;
+const DEAD_END_SEGMENTS = 10; // segments pour tracer l'axe d'un cul-de-sac (+ 1 pour sa sortie)
+const BRANCH_SEGMENTS = 20; // segments pour tracer une route secondaire (axe + 2 bords)
 
 // Touche H : dessine les cercles de collision (bateau, rochers, phare) et les murs.
 export default class DebugOverlay {
@@ -59,11 +61,14 @@ export default class DebugOverlay {
         this.probe.scale.setScalar(c.probeSize);
     }
 
-    // Touche P : chemin garanti (jaune) et bords du couloir protégé. Tracé une fois, le niveau ne bouge pas.
+    // Touche P : chemin garanti (jaune), bords du couloir protégé et axe des culs-de-sac.
+    // Recalculé seulement quand le niveau change.
     setPathLines() {
         const { level } = this.experience;
-        // 3 lignes (axe, bord gauche, bord droit) × (points - 1) segments × 2 sommets
-        this.pathPositions = new Float32Array(3 * (level.pointCount - 1) * 2 * 3);
+        // 3 lignes (axe, bord gauche, bord droit) × (points - 1) segments × 2 sommets,
+        // puis l'axe de chaque cul-de-sac possible
+        const segments = 3 * (level.pointCount - 1) + level.chunkCount * (DEAD_END_SEGMENTS + 1 + 3 * BRANCH_SEGMENTS);
+        this.pathPositions = new Float32Array(segments * 2 * 3);
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.BufferAttribute(this.pathPositions, 3).setUsage(THREE.DynamicDrawUsage));
         const material = new THREE.LineBasicMaterial({ color: "#ffd23b", depthTest: false, fog: false });
@@ -102,6 +107,49 @@ export default class DebugOverlay {
                 p[o++] = bz + nz * half * side;
             }
         }
+        // Routes secondaires : axe et bords du couloir (décalés en x, approximation suffisante pour le debug)
+        for (let chunk = 0; chunk < level.chunkCount; chunk++) {
+            if (level.branchSide[chunk] === 0) continue;
+            const start = level.branchStart[chunk];
+            const length = level.branchLength[chunk];
+            for (let i = 0; i < BRANCH_SEGMENTS; i++) {
+                const za = start + (length * i) / BRANCH_SEGMENTS;
+                const zb = start + (length * (i + 1)) / BRANCH_SEGMENTS;
+                const xa = level.branchX(chunk, za);
+                const xb = level.branchX(chunk, zb);
+                for (let side = -1; side <= 1; side++) {
+                    p[o++] = xa + side * half;
+                    p[o++] = 0.2;
+                    p[o++] = za;
+                    p[o++] = xb + side * half;
+                    p[o++] = 0.2;
+                    p[o++] = zb;
+                }
+            }
+        }
+
+        for (let chunk = 0; chunk < level.chunkCount; chunk++) {
+            if (level.deadEndSide[chunk] === 0) continue;
+            const start = level.deadEndStart[chunk];
+            const length = level.deadEndLength[chunk];
+            for (let i = 0; i < DEAD_END_SEGMENTS; i++) {
+                const za = start + (length * i) / DEAD_END_SEGMENTS;
+                const zb = start + (length * (i + 1)) / DEAD_END_SEGMENTS;
+                p[o++] = level.deadEndX(chunk, za);
+                p[o++] = 0.2;
+                p[o++] = za;
+                p[o++] = level.deadEndX(chunk, zb);
+                p[o++] = 0.2;
+                p[o++] = zb;
+            }
+            p[o++] = level.exitX0[chunk];
+            p[o++] = 0.2;
+            p[o++] = level.exitZ0[chunk];
+            p[o++] = level.exitX1[chunk];
+            p[o++] = 0.2;
+            p[o++] = level.exitZ1[chunk];
+        }
+        p.fill(0, o);
         const attr = this.pathLines.geometry.getAttribute("position") as THREE.BufferAttribute;
         attr.needsUpdate = true;
         this.pathVersion = level.version;

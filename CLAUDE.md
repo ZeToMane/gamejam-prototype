@@ -180,9 +180,13 @@ Valeurs de départ, à régler ensuite dans lil-gui :
 | Longueur d'un chunk | 50 m |
 | Chunks chargés | 1 derrière, 3 devant |
 | Largeur du niveau (murs invisibles) | 60 m |
-| Largeur du couloir protégé | 7 m |
+| Largeur du couloir protégé | 3 m (chemin et routes secondaires) |
 | Vitesse max avant | 9 m/s |
-| Vitesse max arrière | 30 % de l'avant |
+| Vitesse de croisière (repos) / mini (frein) | 5 m/s / 2,5 m/s, pas de marche arrière |
+| Cap max | ±80° autour de +Z (toujours vers l'avant) |
+| Rochers par chunk | 26 (+ murs des culs-de-sac), pool de 320 |
+| Routes secondaires | 80 % des chunks, 60 à 100 m, écart 8 à 18 m |
+| Culs-de-sac | 50 % des chunks, 30 à 45 m, sortie étroite de 2,2 m |
 | Taille du bateau | 1,2 × 0,6 × 3 m |
 | Taille des rochers | 1,5 à 4 m de côté |
 | Facteur de hitbox des rochers | 1,0 (cercle inscrit) |
@@ -195,8 +199,10 @@ Valeurs de départ, à régler ensuite dans lil-gui :
 | Couleur fond + brouillard | bleu nuit presque noir |
 | Maillage de l'eau | 150 × 150 segments sur 200 m |
 | Rotation du phare | 1 tour / 7 s |
+| Projecteurs du phare | demi-angle 8°, inclinaison 16° (tache à ~90 m), longueur 100 m |
 | Tour du phare | rayon 4 m, hauteur 25 m |
 | Plan lointain de la caméra (`far`) | 1 500 m |
+| Caméra : distance / regard devant | 18 m / 30 m |
 
 ---
 
@@ -337,11 +343,17 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 10 — Cônes de lumière visibles : `World/BeamMaterial.ts` (cône ouvert additif, baisse le long de l'axe et vers les bords, le brouillard éteint le faisceau au lieu de le teinter, géométrie unité mise à l'échelle), cône aligné sur la `SpotLight` dans `Lamp`, ombres optionnelles de la seule lampe (`config.lamp.shadows`, off par défaut), réglages « Cône visible » et « Ombres » dans lil-gui.
 - [x] Étape 11 — Le phare : `World/Lighthouse.ts` au bout du chemin (tour conique sous brouillard, lanterne + halo sprite sans brouillard, 2 faisceaux `BeamMaterial` inclinés tournant en 7 s, flash du halo face à la caméra), hitbox à la base dans `Collision` → `"won"`, cercle affiché avec `H`, réglages `config.lighthouse` / lil-gui « Phare » ; cadrage caméra (`lookAhead` 8) laisse le phare hors champ au départ, non corrigé.
 - [x] Étape 12 — Boucle de jeu et HUD : `Game` (départ au premier input du pilote, chrono `elapsed`, `stateTime`), arrêt net du bateau en fin de partie, relance Espace (même seed) / N (nouvelle seed, écrite dans l'URL) en pleine partie aussi, sans rien recréer ; tremblement + fondu au noir à la défaite, phare plus lumineux à la victoire (`config.game`, lil-gui « Fin de partie ») ; `Hud/Hud.ts` (distance, chrono, aide de départ, messages), barre manette visible seulement en `#debug`.
-- [ ] Étape 13 — Passe de validation
+- [ ] Étape 13 — Passe de validation (en cours : réglages de jouabilité, voir « Décisions prises » ; reste le profilage et la session à deux)
 - [ ] Bonus — Manette Arduino
 
 **Décisions prises :**
-- (vide)
+- Visibilité du bateau : feux de navigation (rouge bâbord, vert tribord, blanc poupe, sans brouillard), coque très légèrement émissive, petite `PointLight` de pont (`config.boat.lights`).
+- Conduite : le bateau avance toujours après le premier input (croisière au repos, Z accélère, S freine jusqu'à une vitesse mini) ; plus de marche arrière ni de demi-tour (cap borné à ±80°). `maxSpeedBackwardRatio` et `drag` retirés de `config.boat`.
+- Niveau : chemin sinueux (la pente varie peu à peu : `pathMaxSlope`, `pathTurn`) + routes secondaires qui quittent le chemin et le rejoignent, chacune avec son couloir protégé (`config.level.branch`).
+- Culs-de-sac (`config.level.deadEnd`) : couloir muré qui finit sur un bouchon de rochers, percé d'une sortie étroite d'où un passage dégagé ramène au chemin. Pas de mort automatique : se tromper coûte une passe serrée.
+- Difficulté : mer dense (26 rochers / chunk), couloir de 3 m, bateau plus rapide. Asserts `#debug` sur 300 seeds : aucun rocher dans un couloir ni sur une sortie, pool suffisant sur la fenêtre de chunks chargés.
+- Phare : lumière au pied côté arrivée + petite lanterne sans brouillard ; les deux faisceaux sont de vrais projecteurs (cône visible + `SpotLight` alignés) penchés vers la mer, la tache de lumière tourne autour du phare (`config.lighthouse.base` / `sweep`).
+- Caméra : distance 18 m, regard devant 30 m (le phare est dans le champ dès le départ). Sonde de vague (cube vert) cachée par défaut.
 
 ---
 

@@ -14,19 +14,44 @@ const config = {
         chunksBehind: 1,
         chunksAhead: 3,
         width: 60, // murs invisibles
-        corridorWidth: 7, // couloir protégé autour du chemin
+        corridorWidth: 3, // couloir protégé autour du chemin et des routes secondaires
         pathPointSpacing: 10, // distance en z entre deux points du chemin garanti
-        pathMaxStep: 4, // décalage latéral max entre deux points (m)
+        // Chemin sinueux : la pente (décalage latéral par point) varie peu à peu → vrais virages
+        pathMaxSlope: 6, // décalage latéral max entre deux points (m)
+        pathTurn: 2.5, // variation max de ce décalage d'un point au suivant (m)
         pathEdgeMargin: 3, // le chemin reste à cette distance (m) des murs, couloir compris
         startClearLength: 15, // zone sans rocher au départ (m)
+        // Routes secondaires : quittent le chemin, s'en écartent puis le rejoignent (couloir protégé aussi)
+        branch: {
+            chance: 0.8, // probabilité par chunk de départ
+            minLength: 60, // m, au plus deux chunks
+            maxLength: 100,
+            minAmplitude: 8, // écart max avec le chemin (m)
+            maxAmplitude: 18,
+        },
+        // Culs-de-sac : couloir muré qui part du chemin et finit sur un bouchon de rochers
+        deadEnd: {
+            chance: 0.5, // probabilité par chunk (ni le premier, ni les deux derniers)
+            minLength: 30, // m, au plus la longueur d'un chunk
+            maxLength: 45,
+            spread: 0.6, // écart latéral avec le chemin par mètre parcouru
+            rockSize: 3, // côté des rochers des murs et du bouchon (m)
+            rockSpacing: 2.6, // distance entre deux rochers d'un mur (< rockSize : pas de trou)
+            // Sortie étroite au bout, puis passage dégagé en biais jusqu'au chemin
+            exitWidth: 2.2, // largeur libre entre les hitbox (le bateau fait 1,2 m)
+            exitSlope: 1.3, // longueur du passage de retour par mètre d'écart avec le chemin
+            exitMinLength: 15, // m
+        },
     },
     boat: {
         maxSpeedForward: 9,
-        maxSpeedBackwardRatio: 0.3, // part de la vitesse avant
+        cruiseSpeed: 5, // vitesse au repos, sans toucher aux gaz (m/s)
+        minSpeed: 2.5, // vitesse mini en freinant : jamais d'arrêt ni de marche arrière (m/s)
+        maxHeadingAngle: 80, // le cap reste dans ±cet angle autour de +Z : toujours vers l'avant (°)
         size: { x: 1.2, y: 0.6, z: 3 },
         acceleration: 5, // gaz à fond (m/s²)
-        brakeAcceleration: 8, // freinage / marche arrière (m/s²)
-        drag: 0.5, // frottement de l'eau, proportionnel à la vitesse (1/s)
+        brakeAcceleration: 6, // freinage jusqu'à minSpeed (m/s²)
+        coastDeceleration: 1.5, // retour à la croisière quand on lâche les gaz (m/s²)
         turnRate: 70, // vitesse de rotation max de la barre (°/s)
         turnSpeedRef: 3, // vitesse (m/s) à partir de laquelle la barre est à plein effet
         turnResponse: 4, // rapidité avec laquelle la rotation rattrape la consigne (1/s)
@@ -35,6 +60,21 @@ const config = {
         rollResponse: 8, // lissage de l'inclinaison (1/s)
         hitboxRadius: 0.6, // rayon des 3 cercles (proue, milieu, poupe)
         hitboxSpacing: 0.9, // distance entre deux cercles voisins le long du cap
+        // Feux de navigation (visuels, sans brouillard) : le bateau reste visible dans le noir
+        lights: {
+            size: 0.14, // côté des feux (m)
+            port: "#ff2a2a", // bâbord (gauche), rouge
+            starboard: "#2aff6a", // tribord (droite), vert
+            stern: "#fff4dc", // poupe, blanc
+            height: 0.12, // au-dessus du pont (m)
+            hullEmissive: "#1c2a3d", // lueur très faible de la coque
+            // Petite lumière de pont : éclaire le bateau et l'eau juste autour
+            glowColor: "#ffd9a8",
+            glowIntensity: 3, // candelas
+            glowDistance: 7, // portée (m)
+            glowDecay: 1.5,
+            glowHeight: 1.4, // au-dessus du bas de la coque (m)
+        },
         // Flottaison (purement visuelle) : hauteur de l'eau en 4 points sous la coque
         float: {
             draft: 0.25, // tirant d'eau : partie de la coque sous la surface (m)
@@ -52,9 +92,9 @@ const config = {
         minSize: 1.5,
         maxSize: 4,
         hitboxFactor: 1.0, // 1 = cercle inscrit
-        maxActive: 80, // taille du pool de rochers (chunks chargés × perChunk doit y tenir)
-        perChunk: 12, // rochers visés par chunk
-        maxAttempts: 40, // tirages max par chunk (avec rejet)
+        maxActive: 320, // taille du pool de rochers (chunks chargés × perChunk doit y tenir)
+        perChunk: 26, // rochers visés par chunk (hors murs des culs-de-sac)
+        maxAttempts: 150, // tirages max par chunk (avec rejet)
         minGap: 1, // espace minimal entre deux rochers (m)
         sink: 0.6, // base enfoncée sous le niveau moyen de l'eau (m)
         color: "#2b2e33", // gris foncé, sans emissive
@@ -67,10 +107,10 @@ const config = {
         maxAngleFromHeading: 100, // débattement de part et d'autre du cap
         minTargetDistance: 5, // la distance max est la portée
         color: "#fff1d6", // blanc chaud
-        intensity: 300, // candelas (lumières physiques de three)
+        intensity: 500, // candelas (lumières physiques de three)
         decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
         mountForward: 1.2, // position de la lampe devant le centre du bateau (m)
-        mountHeight: 0.8, // hauteur de la lampe au-dessus de l'eau (m)
+        mountHeight: 1.8, // hauteur de la lampe au-dessus de l'eau (m)
         turnRate: 120, // vitesse de rotation max de la lampe (°/s)
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
         // Cône visible (World/BeamMaterial) : même angle et même longueur que la lumière
@@ -92,7 +132,11 @@ const config = {
         color: "#03060d", // fond + brouillard, bleu nuit presque noir
         fogDensity: 0.04,
         // Seule lumière permanente : très faible, aucune lumière directionnelle
-        hemisphere: { skyColor: "#2a3a5c", groundColor: "#05080f", intensity: 0.08 },
+        hemisphere: {
+            skyColor: "#2a3a5c",
+            groundColor: "#05080f",
+            intensity: 0.08,
+        },
         // Touche L en #debug : lumière globale (et brouillard coupé) pour voir tout le niveau
         debugLight: { hemisphereIntensity: 1.2, directionalIntensity: 2 },
     },
@@ -134,7 +178,8 @@ const config = {
             flashSize: 1.5, // taille ajoutée (en part de size) pendant le flash
             flashAngle: 12, // écart (°) entre faisceau et caméra sous lequel le flash commence
         },
-        // Deux faisceaux opposés (même BeamMaterial que la lampe, sans brouillard)
+        // Deux projecteurs opposés, comme la lampe du bateau : cône visible (BeamMaterial, sans brouillard)
+        // et SpotLight alignés, penchés vers la mer. La tache de lumière tourne autour du phare.
         beam: {
             color: "#ffe2a8",
             intensity: 0.5,
@@ -142,9 +187,26 @@ const config = {
             edgeFalloff: 1.5,
             fog: false,
             radialSegments: 24,
-            length: 200, // m
-            angle: 5, // demi-angle du cône (°)
-            tilt: 2, // inclinaison vers la mer (°)
+            length: 100, // m, le cône finit sous l'eau
+            angle: 8, // demi-angle du cône visible et de la lumière (°)
+            tilt: 16, // inclinaison vers la mer (°) : l'axe touche l'eau à ~90 m du phare
+        },
+        // Lumière au pied de la tour, côté arrivée (-Z) : éclaire la tour et la mer autour quand on approche
+        base: {
+            color: "#ffcf8a",
+            intensity: 120, // candelas
+            distance: 35, // portée (m)
+            decay: 1,
+            height: 3, // au-dessus de l'eau (m)
+            offset: 1.2, // distance au mur de la tour (m)
+            lampSize: 0.5, // petite lanterne visible (m)
+        },
+        // Lumière des projecteurs (même angle, inclinaison et longueur que le cône visible)
+        sweep: {
+            color: "#ffe2a8",
+            intensity: 3000, // candelas
+            decay: 1,
+            penumbra: 0.4,
         },
     },
     // Fin de partie (effets purement visuels)
@@ -159,16 +221,16 @@ const config = {
         winGlowDuration: 1.5, // montée de l'éclat (s)
     },
     debug: {
-        waveProbe: true, // petit cube posé sur l'eau à la hauteur calculée sur le CPU
+        waveProbe: false, // petit cube posé sur l'eau à la hauteur calculée sur le CPU
         probeForward: 5, // position du cube par rapport au bateau (m)
         probeSide: 3,
         probeSize: 0.3,
     },
     camera: {
         far: 1500,
-        distance: 14, // derrière le bateau (m)
+        distance: 18, // derrière le bateau (m)
         height: 7, // au-dessus de l'eau (m)
-        lookAhead: 8, // point visé devant le bateau (m)
+        lookAhead: 30, // point visé devant le bateau (m)
         positionSmoothing: 6, // suivi de la position (1/s), petit = plus mou
         headingSmoothing: 3, // suivi du cap (1/s)
     },
