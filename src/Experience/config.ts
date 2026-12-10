@@ -441,6 +441,10 @@ const config = {
         towerSegments: 24,
         towerColor: "#8a8a8a", // soumise au brouillard : n'apparaît qu'en approchant
         towerRoughness: 0.9,
+        // Le brouillard seul laisse une silhouette sombre devant le ciel plus clair : la tour s'efface
+        // aussi avec la distance (lanterne, halo et faisceaux restent visibles de partout)
+        towerHideDistance: 170, // invisible au-delà (m, entre la caméra et le phare)
+        towerShowDistance: 70, // entière en deçà (m)
         hitboxFactor: 1.15, // rayon de la hitbox / rayon de la base
         lanternRadius: 1.8,
         lanternHeight: 2.5,

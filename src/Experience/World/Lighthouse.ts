@@ -8,7 +8,8 @@ const TWO_PI = Math.PI * 2;
 const HALO_TEXTURE_SIZE = 128;
 
 // Phare au bout du chemin garanti. Purement visuel : la hitbox est dans Sim/Collision.
-// - tour légèrement conique, soumise au brouillard : n'apparaît qu'en approchant ;
+// - tour légèrement conique, soumise au brouillard et effacée avec la distance : n'apparaît
+//   qu'en approchant (towerHideDistance → towerShowDistance) ;
 // - lanterne et halo sans brouillard : visibles dès le départ ;
 // - deux faisceaux opposés qui tournent autour de l'axe vertical ;
 // - flash : le halo s'intensifie quand un faisceau pointe vers la caméra.
@@ -52,7 +53,7 @@ export default class Lighthouse {
     }
 
     setTower() {
-        this.towerMaterial = new THREE.MeshStandardMaterial();
+        this.towerMaterial = new THREE.MeshStandardMaterial({ transparent: true });
         this.tower = new THREE.Mesh(this.createTowerGeometry(), this.towerMaterial);
         this.group.add(this.tower);
     }
@@ -208,6 +209,8 @@ export default class Lighthouse {
         folder.add(c, "towerHeight", 5, 60, 0.5).name("hauteur tour").onChange(rebuild);
         folder.add(c, "towerTopRatio", 0.3, 1, 0.01).name("conicité").onChange(rebuild);
         folder.addColor(c, "towerColor").name("couleur tour").onChange(apply);
+        folder.add(c, "towerHideDistance", 20, 700, 5).name("tour : invisible au-delà (m)");
+        folder.add(c, "towerShowDistance", 0, 700, 5).name("tour : entière en deçà (m)");
         folder.add(c, "hitboxFactor", 0.8, 2, 0.05).name("facteur hitbox");
         folder.add(c, "lanternRadius", 0.5, 5, 0.1).name("rayon lanterne").onChange(apply);
         folder.add(c, "lanternHeight", 0.5, 6, 0.1).name("hauteur lanterne").onChange(apply);
@@ -266,6 +269,14 @@ export default class Lighthouse {
         const dx = camera.x - this.group.position.x;
         const dz = camera.z - this.group.position.z;
         const length = Math.sqrt(dx * dx + dz * dz);
+
+        // Tour : apparaît en approchant
+        const span = c.towerHideDistance - c.towerShowDistance;
+        const s = span > 0 ? Math.min(1, Math.max(0, (c.towerHideDistance - length) / span)) : length < c.towerHideDistance ? 1 : 0;
+        const opacity = s * s * (3 - 2 * s);
+        this.towerMaterial.opacity = opacity;
+        this.tower.visible = opacity > 0.001;
+
         let flash = 0;
         if (length > 1e-6) {
             // |cos| : les deux faisceaux sont opposés

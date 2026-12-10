@@ -4,7 +4,8 @@ import config from "./config";
 
 // Post-traitement en une seule passe plein écran (pas d'EffectComposer : une passe suffit).
 // La scène est rendue dans une cible (couleur + profondeur), puis un shader applique dans l'ordre :
-// flou du premier plan (d'après la profondeur, réglage pour le couper), exposition, passage en sRGB,
+// flou du premier plan (d'après la profondeur, réglage pour le couper), exposition, écrêtage qui
+// garde la teinte, passage en sRGB,
 // noir et blanc sauf le rouge, contraste, vignette et grain.
 export default class PostProcessing {
     experience: Experience;
@@ -155,6 +156,11 @@ export default class PostProcessing {
 
                 void main() {
                     vec4 color = vec4(sampleColor() * exposure, 1.0);
+                    // Écrêtage qui garde la teinte : une couleur trop forte est ramenée à 1 sur son canal
+                    // le plus fort, sans toucher aux proportions. Sinon le rouge très intense du phare,
+                    // dont le vert et le bleu finissent aussi par dépasser 1, ressort rose puis blanc.
+                    float peak = max(color.r, max(color.g, color.b));
+                    if (peak > 1.0) color.rgb /= peak;
                     // Le reste du réglage se fait en sRGB, plus intuitif
                     color = linearToOutputTexel(color);
                     vec3 c = color.rgb;
