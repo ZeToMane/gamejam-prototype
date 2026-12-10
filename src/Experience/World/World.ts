@@ -5,6 +5,7 @@ import Waves from "./Waves";
 import Water from "./Water";
 import BoatView from "./BoatView";
 import RocksView from "./RocksView";
+import Cliffs from "./Cliffs";
 import Lamp from "./Lamp";
 import Lighthouse from "./Lighthouse";
 import Sky from "./Sky";
@@ -20,6 +21,7 @@ export default class World {
     water!: Water;
     boatView!: BoatView;
     rocksView!: RocksView;
+    cliffs!: Cliffs;
     lamp!: Lamp;
     lighthouse!: Lighthouse;
     sky!: Sky;
@@ -36,7 +38,8 @@ export default class World {
         this.waves = new Waves();
         this.water = new Water(this.waves);
         this.boatView = new BoatView(this.waves);
-        this.rocksView = new RocksView();
+        this.rocksView = new RocksView(this.waves);
+        this.cliffs = new Cliffs(this.waves, this.rocksView);
         this.lamp = new Lamp(this.boatView, this.atmosphere.noisyFog);
         this.lighthouse = new Lighthouse();
         this.mistVeils = new MistVeils();
@@ -48,6 +51,12 @@ export default class World {
         this.resources.on("ready", () => {
             // Everything in sources.ts is loaded: build the level here
         });
+    }
+
+    // Debug : nouvelles variantes de colonnes, pour les rochers et les falaises
+    rebuildRocks() {
+        this.rocksView.setMeshes();
+        this.cliffs.setMeshes();
     }
 
     // Relance de partie : les vues repartent sans lissage

@@ -97,8 +97,53 @@ const config = {
         maxAttempts: 150, // tirages max par chunk (avec rejet)
         minGap: 1, // espace minimal entre deux rochers (m)
         sink: 0.6, // base enfoncée sous le niveau moyen de l'eau (m)
-        color: "#262626", // gris foncé, sans emissive
-        roughness: 1,
+        color: "#2c2c2c", // gris foncé, sans emissive (multiplié par la teinte de chaque colonne)
+        roughness: 0.95,
+        // Colonnes de basalte (World/BasaltGeometry) : quelques variantes de groupes de prismes,
+        // tirées au démarrage. Un groupe tient dans le cercle de la hitbox (rayon 0,5 × côté).
+        columns: {
+            variants: 6,
+            seed: 7, // tirage des variantes (visuel, indépendant de la seed du niveau)
+            minCount: 3, // colonnes par groupe
+            maxCount: 7,
+            minSides: 5, // faces d'une colonne
+            maxSides: 7,
+            minRadius: 0.11, // rayon d'une colonne, en part du côté du rocher
+            maxRadius: 0.24, // (la colonne centrale prend le max)
+            minHeight: 0.45, // hauteur d'une colonne, en part de la plus haute
+            topTilt: 0.35, // pente du sommet cassé
+            shade: 0.35, // variation de teinte entre colonnes (0 = toutes pareilles)
+            heightMin: 1.1, // hauteur du rocher, en part de son côté
+            heightMax: 2.4,
+        },
+        // Anneau d'écume au pied des rochers et des falaises (World/Foam), posé sur les vagues
+        foam: {
+            color: "#e6e6e6",
+            opacity: 0.8,
+            emissive: 0, // lueur propre (0 = visible seulement dans la lumière, comme les rochers)
+            inner: 0.75, // rayon intérieur, en part du rayon de la hitbox (caché sous la roche)
+            outer: 1.6, // rayon extérieur
+            radialSegments: 24,
+            lift: 0.05, // au-dessus de la surface (m)
+            noiseScale: 0.18, // fréquence de la texture (1/m)
+            threshold: 0.3, // grand = écume plus déchirée, surtout vers l'extérieur
+            pulseSpeed: 2, // vagues d'écume qui s'éloignent de la roche (rad/s)
+            pulseCount: 1.5, // vagues visibles en même temps sur la largeur de l'anneau
+            pulseStrength: 0.35,
+        },
+    },
+    // Falaises de basalte le long des murs (World/Cliffs), purement visuelles, posées au démarrage
+    cliffs: {
+        seed: 11,
+        offset: 0.3, // face intérieure derrière le mur (m)
+        spacing: 2.6, // entre deux groupes de colonnes le long d'un mur (m)
+        minSize: 4, // largeur d'un groupe (m)
+        maxSize: 7,
+        minHeight: 5, // m
+        maxHeight: 12,
+        depthJitter: 1.5, // recul aléatoire d'un groupe (m)
+        before: 60, // prolongement avant le départ (m)
+        after: 120, // prolongement après le bout du niveau (m)
     },
     lamp: {
         angle: 22, // demi-angle du cône (SpotLight.angle)
@@ -311,6 +356,7 @@ const config = {
         lookAhead: 30, // point visé devant le bateau (m)
         positionSmoothing: 6, // suivi de la position (1/s), petit = plus mou
         headingSmoothing: 3, // suivi du cap (1/s)
+        wallMargin: 1, // la caméra reste à cette distance (m) en deçà de la face des falaises
     },
 };
 
