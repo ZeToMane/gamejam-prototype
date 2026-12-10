@@ -193,7 +193,9 @@ const config = {
         after: 120, // prolongement après le bout du niveau (m)
     },
     lamp: {
-        angle: 22, // demi-angle du cône (SpotLight.angle)
+        // Demi-angle du cône (SpotLight.angle) : large quand la cible est près, étroit quand elle est loin
+        angleWide: 32,
+        angleNarrow: 14,
         penumbra: 0.4,
         range: 50, // portée de la lumière, et distance max de la cible
         maxAngleFromHeading: 100, // débattement de part et d'autre du cap
@@ -203,6 +205,16 @@ const config = {
         decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
         turnRate: 120, // vitesse de rotation max de la lampe (°/s)
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
+        // Visée au clavier (flèches de l'éclaireur) : ←→ pivot, ↑ loin et étroit, ↓ près et large
+        keyboard: {
+            turnSpeed: 110, // rotation de la visée (°/s)
+            focusSpeed: 30, // avance / recul de la cible (m/s)
+        },
+        // Lampe qui faiblit avec la charge de la dynamo (Sim/Dynamo)
+        flicker: {
+            speed: 23, // vitesse du vacillement quand la charge est basse
+            amount: 0.5, // part de la lumière perdue au pire du vacillement
+        },
         // Cône visible (World/BeamMaterial) : même angle et même longueur que la lumière
         beam: {
             color: "#f4f4f4",
@@ -398,6 +410,16 @@ const config = {
         shakeAmplitude: 0.15, // m
         flashDuration: 0.6, // voile rouge sur les bords de l'écran (s)
         flashOpacity: 0.45,
+    },
+    // Dynamo de la lampe : la charge baisse avec le temps, on la remonte en tournant la manivelle
+    // (K puis L en alternance, ou molette). Sous lowCharge, la lampe faiblit ; à 0 elle s'éteint.
+    dynamo: {
+        drain: 0.025, // charge perdue par seconde (1 = pleine) : ~40 s de pleine à vide
+        crankCharge: 0.03, // charge gagnée par tour de manivelle
+        lowCharge: 0.3, // en dessous, la lampe faiblit et vacille
+        wheelPerCrank: 120, // défilement de la molette (px) qui vaut un tour de manivelle
+        maxCranksPerStep: 2, // borne les tours comptés par pas (molettes très rapides)
+        infinite: false, // debug : charge bloquée au max
     },
     hud: {
         bannerFadeIn: 0.6, // bandeau de message (départ, zones) : apparition (s)

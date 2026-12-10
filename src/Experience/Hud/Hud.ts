@@ -11,6 +11,8 @@ export default class Hud {
     hull!: HTMLDivElement;
     hullCells!: HTMLDivElement;
     cells: HTMLSpanElement[] = [];
+    charge!: HTMLDivElement;
+    chargeFill!: HTMLDivElement;
     stats!: HTMLDivElement;
     distance!: HTMLSpanElement;
     timer!: HTMLSpanElement;
@@ -32,6 +34,8 @@ export default class Hud {
     shownFade = -1; // en pourcents
     shownFlash = -1;
     shownBanner = -1;
+    shownCharge = -1; // en pourcents
+    shownLow = false;
 
     bannerTime = Infinity; // temps depuis l'apparition du bandeau (s)
 
@@ -53,6 +57,10 @@ export default class Hud {
         this.hull = this.create("div", "hud-hull", this.root);
         this.create("div", "hud-label", this.hull).textContent = "Coque";
         this.hullCells = this.create("div", "hud-hull-cells", this.hull);
+        // Charge de la dynamo
+        this.create("div", "hud-label", this.hull).textContent = "Lampe";
+        this.charge = this.create("div", "hud-charge", this.hull);
+        this.chargeFill = this.create("div", "hud-charge-fill", this.charge);
 
         this.stats = this.create("div", "hud-stats", this.root);
         this.distance = this.create("span", "hud-distance", this.stats);
@@ -82,7 +90,8 @@ export default class Hud {
 
         const roles = this.create("div", "hud-roles", this.screen);
         this.setRole(roles, "Pilote", "Z / S", "accélérer, freiner", "Q / D", "barrer");
-        this.setRole(roles, "Éclaireur", "Souris", "orienter la lampe", "", "");
+        this.setRole(roles, "Éclaireur", "← →", "pivoter la lampe", "↑ / ↓", "loin et étroit, près et large");
+        this.setRole(roles, "Dynamo", "K ↔ L", "recharger la lampe", "Molette", "recharger aussi");
 
         this.create("div", "hud-goal", this.screen).textContent =
             "Rejoignez le phare. La coque ne tient que quelques chocs.";
@@ -224,6 +233,18 @@ export default class Hud {
             } else if (game.state === "won") {
                 this.title.textContent = "Arrivés au phare";
                 this.subtitle.textContent = `${this.formatTime(game.elapsed)} — Espace pour rejouer, N : nouveau niveau`;
+            }
+        }
+
+        // Dynamo : jauge, qui rougit quand la lampe faiblit
+        const charge = Math.round(this.experience.dynamo.charge * 100);
+        if (charge !== this.shownCharge) {
+            this.shownCharge = charge;
+            this.chargeFill.style.transform = `scaleX(${(charge / 100).toFixed(2)})`;
+            const low = charge / 100 < config.dynamo.lowCharge;
+            if (low !== this.shownLow) {
+                this.shownLow = low;
+                this.charge.classList.toggle("is-low", low);
             }
         }
 

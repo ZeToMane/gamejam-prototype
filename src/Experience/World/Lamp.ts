@@ -13,12 +13,14 @@ function wrapAngle(a: number) {
     return a - TWO_PI * Math.round(a / TWO_PI);
 }
 
-// Lampe du bateau, orientée par l'éclaireur à la souris. Purement visuelle : la simulation
-// ne la connaît pas.
-// Visée : rayon caméra → curseur, intersecté avec le plan y = 0. La cible est ensuite
-// limitée en angle par rapport au cap et en distance, puis la direction réelle rattrape
-// la direction visée avec une vitesse de rotation max (angles mesurés comme le cap :
-// 0 = +Z, croissant vers +X).
+// Lampe du bateau, orientée par l'éclaireur. Purement visuelle : la simulation ne la connaît
+// pas, elle lit seulement la charge de la dynamo.
+// Visée à la souris : rayon caméra → curseur, intersecté avec le plan y = 0. Visée aux flèches :
+// angle par rapport au cap (←→) et distance (↑↓) qui avancent à vitesse fixe. La dernière
+// entrée utilisée l'emporte. La cible est ensuite limitée en angle par rapport au cap et en
+// distance, puis la direction réelle rattrape la direction visée avec une vitesse de rotation
+// max (angles mesurés comme le cap : 0 = +Z, croissant vers +X).
+// Mise au point : plus la cible est loin, plus le cône est étroit.
 export default class Lamp {
     experience: Experience;
     scene: THREE.Scene;
@@ -36,6 +38,17 @@ export default class Lamp {
     hit = new THREE.Vector3();
     mount = new THREE.Vector3(); // pivot du projecteur, en coordonnées monde
 
+    // Source de la visée : dernière entrée utilisée
+    mode: "mouse" | "keyboard" = "mouse";
+    lastMoveCount = 0;
+    keyRelative = 0; // visée aux flèches : angle par rapport au cap (rad)
+    keyDistance = 0; // visée aux flèches : distance (m)
+
+    // Puissance (dynamo × vacillement) et couleur de la vitre, réutilisées
+    power = 1;
+    lensColor = new THREE.Color();
+    flickerTime = 0;
+
     // Direction réelle de la lampe, en coordonnées monde
     angle = 0; // rad, même convention que le cap
     distance = 0; // m, distance horizontale entre la lampe et la cible
@@ -44,6 +57,7 @@ export default class Lamp {
     // Lecture debug
     aimAngleFromHeading = 0; // degrés
     aimDistance = 0;
+    coneAngle = 0; // demi-angle courant (degrés)
 
     constructor(boatView: BoatView, noisyFog: NoisyFog) {
         this.experience = Experience.instance;
@@ -58,7 +72,7 @@ export default class Lamp {
 
     setLight() {
         const c = config.lamp;
-        this.light = new THREE.SpotLight(c.color, c.intensity, c.range, c.angle * DEG, c.penumbra, c.decay);
+        this.light = new THREE.SpotLight(c.color, c.intensity, c.range, c.angleWide * DEG, c.penumbra, c.decay);
         this.target = new THREE.Object3D();
         this.light.target = this.target;
         this.scene.add(this.light, this.target);
@@ -75,10 +89,8 @@ export default class Lamp {
     applySettings() {
         const c = config.lamp;
         this.light.color.set(c.color);
-        this.boatView.trawler.lensMaterial.color.set(c.color);
-        this.light.intensity = c.intensity;
+        this.lensColor.set(c.color);
         this.light.distance = c.range;
-        this.light.angle = c.angle * DEG;
         this.light.penumbra = c.penumbra;
         this.light.decay = c.decay;
         this.beamMaterial?.apply(c.beam);
@@ -115,16 +127,24 @@ export default class Lamp {
         const folder = debug.gui.addFolder("Lampe");
         folder.add(this, "aimAngleFromHeading").name("angle / cap (°)").listen().disable();
         folder.add(this, "aimDistance").name("distance visée").listen().disable();
+        folder.add(this, "coneAngle").name("demi-angle courant (°)").listen().disable();
+        folder.add(this, "mode").name("visée").listen().disable();
+        folder.add(this, "power").name("puissance").listen().disable();
         folder.addColor(c, "color").name("couleur").onChange(apply);
         folder.add(c, "intensity", 0, 500, 1).name("intensité").onChange(apply);
         folder.add(c, "decay", 0, 2, 0.05).name("atténuation").onChange(apply);
-        folder.add(c, "angle", 2, 60, 0.5).name("demi-angle (°)").onChange(apply);
+        folder.add(c, "angleWide", 2, 60, 0.5).name("demi-angle près (°)");
+        folder.add(c, "angleNarrow", 2, 60, 0.5).name("demi-angle loin (°)");
         folder.add(c, "penumbra", 0, 1, 0.01).name("pénombre").onChange(apply);
         folder.add(c, "range", 10, 150, 1).name("portée").onChange(apply);
         folder.add(c, "maxAngleFromHeading", 10, 180, 1).name("débattement (°)");
         folder.add(c, "minTargetDistance", 0, 20, 0.5).name("distance min");
         folder.add(c, "turnRate", 10, 720, 5).name("rotation max (°/s)");
         folder.add(c, "distanceResponse", 0.5, 30, 0.5).name("suivi distance");
+        folder.add(c.keyboard, "turnSpeed", 10, 360, 5).name("flèches : pivot (°/s)");
+        folder.add(c.keyboard, "focusSpeed", 1, 100, 1).name("flèches : distance (m/s)");
+        folder.add(c.flicker, "speed", 1, 60, 1).name("vacillement : vitesse");
+        folder.add(c.flicker, "amount", 0, 1, 0.05).name("vacillement : force");
 
         const beam = folder.addFolder("Cône visible");
         beam.addColor(c.beam, "color").name("couleur").onChange(apply);
@@ -143,10 +163,11 @@ export default class Lamp {
 
     reset() {
         this.ready = false;
+        this.mode = "mouse";
     }
 
     update() {
-        const { boat, alpha, mouse } = this.experience;
+        const { boat, alpha, mouse, inputState, dynamo } = this.experience;
         const c = config.lamp;
         const dt = Math.min(this.experience.time.delta / 1000, config.loop.maxFrameTime);
 
@@ -156,26 +177,51 @@ export default class Lamp {
         trawler.pivot.getWorldPosition(this.mount);
         const lampX = this.mount.x;
         const lampZ = this.mount.z;
+        const maxRelative = c.maxAngleFromHeading * DEG;
 
-        // Point visé : rayon caméra → curseur, intersection directe avec le plan y = 0
-        this.pointer.set(mouse.x, mouse.y);
-        this.raycaster.setFromCamera(this.pointer, this.experience.camera.instance);
-        const ray = this.raycaster.ray;
+        // Source de la visée : la dernière entrée utilisée l'emporte
+        if (mouse.moveCount !== this.lastMoveCount) {
+            this.lastMoveCount = mouse.moveCount;
+            this.mode = "mouse";
+        }
+        if (inputState.lampTurn !== 0 || inputState.lampFocus !== 0) {
+            if (this.mode !== "keyboard") {
+                // On repart de la direction actuelle de la lampe
+                this.keyRelative = this.ready ? wrapAngle(this.angle - heading) : 0;
+                this.keyDistance = this.ready ? this.distance : c.range * 0.5;
+            }
+            this.mode = "keyboard";
+        }
+
         let aimAngle: number;
         let aimDistance: number;
-        if (ray.intersectPlane(this.plane, this.hit)) {
-            const dx = this.hit.x - lampX;
-            const dz = this.hit.z - lampZ;
-            aimAngle = Math.atan2(dx, dz);
-            aimDistance = Math.sqrt(dx * dx + dz * dz);
+        if (this.mode === "keyboard") {
+            // Flèches : pivot et distance à vitesse fixe, par rapport au cap
+            const k = c.keyboard;
+            this.keyRelative += inputState.lampTurn * k.turnSpeed * DEG * dt;
+            this.keyRelative = Math.min(maxRelative, Math.max(-maxRelative, this.keyRelative));
+            this.keyDistance += inputState.lampFocus * k.focusSpeed * dt;
+            this.keyDistance = Math.min(c.range, Math.max(c.minTargetDistance, this.keyDistance));
+            aimAngle = heading + this.keyRelative;
+            aimDistance = this.keyDistance;
         } else {
-            // Curseur au-dessus de l'horizon : on vise au loin dans la direction du rayon
-            aimAngle = Math.atan2(ray.direction.x, ray.direction.z);
-            aimDistance = c.range;
+            // Souris : rayon caméra → curseur, intersection directe avec le plan y = 0
+            this.pointer.set(mouse.x, mouse.y);
+            this.raycaster.setFromCamera(this.pointer, this.experience.camera.instance);
+            const ray = this.raycaster.ray;
+            if (ray.intersectPlane(this.plane, this.hit)) {
+                const dx = this.hit.x - lampX;
+                const dz = this.hit.z - lampZ;
+                aimAngle = Math.atan2(dx, dz);
+                aimDistance = Math.sqrt(dx * dx + dz * dz);
+            } else {
+                // Curseur au-dessus de l'horizon : on vise au loin dans la direction du rayon
+                aimAngle = Math.atan2(ray.direction.x, ray.direction.z);
+                aimDistance = c.range;
+            }
         }
 
         // Limites : angle par rapport au cap, puis distance
-        const maxRelative = c.maxAngleFromHeading * DEG;
         const relative = Math.min(maxRelative, Math.max(-maxRelative, wrapAngle(aimAngle - heading)));
         aimAngle = heading + relative;
         aimDistance = Math.min(c.range, Math.max(c.minTargetDistance, aimDistance));
@@ -204,6 +250,23 @@ export default class Lamp {
             lampZ + Math.cos(this.angle) * this.distance,
         );
 
+        // Mise au point : cible loin → cône étroit, cible près → cône large
+        const span = c.range - c.minTargetDistance;
+        const focus = span > 0 ? Math.min(1, Math.max(0, (this.distance - c.minTargetDistance) / span)) : 1;
+        this.coneAngle = c.angleWide + (c.angleNarrow - c.angleWide) * focus;
+        const coneRad = this.coneAngle * DEG;
+        this.light.angle = coneRad;
+
+        // Puissance : charge de la dynamo, qui vacille quand elle devient faible
+        this.flickerTime += dt;
+        const base = dynamo.power();
+        const t = this.flickerTime * c.flicker.speed;
+        const wobble = 0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1.3);
+        this.power = base * (1 - c.flicker.amount * (1 - base) * wobble);
+        this.light.intensity = c.intensity * this.power;
+        this.beamMaterial.uniforms.uIntensity.value = c.beam.intensity * this.power;
+        trawler.lensMaterial.color.copy(this.lensColor).multiplyScalar(0.08 + 0.92 * this.power);
+
         // Projecteur : la fourche tourne autour de son axe, le corps vise la cible ;
         // la lumière part de la vitre
         trawler.pivot.rotation.y = current;
@@ -211,17 +274,17 @@ export default class Lamp {
         trawler.lens.getWorldPosition(this.light.position);
 
         // Cône visible : même angle et même portée que la lumière, pointé vers la cible
-        const radius = Math.tan(c.angle * DEG) * c.range;
+        const radius = Math.tan(coneRad) * c.range;
         this.beam.position.copy(this.light.position);
         this.beam.scale.set(radius, radius, c.range);
         this.beam.lookAt(this.target.position);
 
-        // Le faisceau creuse le brouillard (vu de dessus)
+        // Le faisceau creuse le brouillard (vu de dessus), d'autant moins qu'il faiblit
         const fog = this.noisyFog.uniforms;
         fog.uFogBeamPos.value.set(lampX, lampZ);
         fog.uFogBeamDir.value.set(Math.sin(this.angle), Math.cos(this.angle));
-        fog.uFogBeamCos.value = Math.cos(c.angle * DEG);
+        fog.uFogBeamCos.value = Math.cos(coneRad);
         fog.uFogBeamLength.value = c.range * config.atmosphere.beamClear.lengthFactor;
-        fog.uFogBeamPower.value = this.beam.visible ? 1 : 0;
+        fog.uFogBeamPower.value = this.beam.visible ? this.power : 0;
     }
 }

@@ -17,6 +17,7 @@ import Keyboard from "./Input/Keyboard";
 import Mouse from "./Input/Mouse";
 import Boat from "./Sim/Boat";
 import Game from "./Sim/Game";
+import Dynamo from "./Sim/Dynamo";
 import Collision from "./Sim/Collision";
 import Level from "./Sim/Level";
 import Chunks from "./Sim/Chunks";
@@ -42,6 +43,7 @@ export default class Experience {
     mouse!: Mouse;
     boat!: Boat;
     game!: Game;
+    dynamo!: Dynamo;
     collision!: Collision;
     level!: Level;
     chunks!: Chunks;
@@ -76,6 +78,7 @@ export default class Experience {
         this.mouse = new Mouse();
         this.boat = new Boat();
         this.game = new Game();
+        this.dynamo = new Dynamo();
         this.collision = new Collision();
         this.level = new Level(this.seed);
         this.chunks = new Chunks(this.level, this.collision);
@@ -188,7 +191,19 @@ export default class Experience {
         folder.add(this.inputState, "steer").name("steer").listen().disable();
         folder.add(this.inputState, "targetX").name("cible x").listen().disable();
         folder.add(this.inputState, "targetY").name("cible y").listen().disable();
+        folder.add(this.inputState, "lampTurn").name("lampe : pivot").listen().disable();
+        folder.add(this.inputState, "lampFocus").name("lampe : loin / près").listen().disable();
         folder.add(config.loop, "maxSteps", 1, 10, 1).name("pas max / frame");
+
+        const d = config.dynamo;
+        const dynamo = this.debug.gui.addFolder("Dynamo");
+        dynamo.add(this.dynamo, "charge", 0, 1, 0.01).name("charge").listen();
+        dynamo.add(d, "infinite").name("charge infinie");
+        dynamo.add(d, "drain", 0, 0.2, 0.005).name("perte (/s)");
+        dynamo.add(d, "crankCharge", 0, 0.2, 0.005).name("gain par tour");
+        dynamo.add(d, "lowCharge", 0, 1, 0.01).name("seuil de faiblesse");
+        dynamo.add(d, "wheelPerCrank", 10, 500, 10).name("molette par tour (px)");
+        dynamo.add(d, "maxCranksPerStep", 1, 10, 1).name("tours max / pas");
 
         const physics = this.debug.gui.addFolder("Physique 2D");
         physics.add(this.game, "state").name("état de la partie").listen().disable();
@@ -239,6 +254,7 @@ export default class Experience {
         }
         this.boat.reset(0, 0, 0);
         this.game.reset();
+        this.dynamo.reset();
         this.chunks.reload(this.boat.z);
         this.accumulator = 0;
         this.alpha = 0;
@@ -268,8 +284,11 @@ export default class Experience {
         this.keyboard.update(this.inputState);
         this.mouse.update(this.inputState);
         this.game.step(config.loop.step, this.inputState);
+        // La charge ne baisse qu'une fois la course partie
+        const racing = this.game.state === "playing" && this.game.started;
+        this.dynamo.step(config.loop.step, this.inputState, racing);
         // Immobile jusqu'au premier input, arrêt net à la victoire comme à la défaite
-        if (this.game.state === "playing" && this.game.started) this.boat.step(config.loop.step, this.inputState);
+        if (racing) this.boat.step(config.loop.step, this.inputState);
         else this.boat.stop();
         this.chunks.update(this.boat.z);
         this.collision.step(this.boat, this.game, this.level);

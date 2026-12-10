@@ -63,7 +63,7 @@ export default class Atmosphere {
         this.scene.add(this.debugLights);
 
         window.addEventListener("keydown", (e) => {
-            if (e.key.toLowerCase() === "l") this.toggleDebugLight();
+            if (e.key.toLowerCase() === "o") this.toggleDebugLight(); // K / L : dynamo
         });
     }
 
@@ -99,6 +99,6 @@ export default class Atmosphere {
         folder.addColor(a.hemisphere, "skyColor").name("ambiance ciel").onChange(() => this.hemisphere.color.set(a.hemisphere.skyColor));
         folder.addColor(a.hemisphere, "groundColor").name("ambiance sol").onChange(() => this.hemisphere.groundColor.set(a.hemisphere.groundColor));
         folder.add(a.hemisphere, "intensity", 0, 2, 0.01).name("ambiance intensité").onChange(() => (this.hemisphere.intensity = a.hemisphere.intensity));
-        folder.add(this, "toggleDebugLight").name("lumière de debug (L)");
+        folder.add(this, "toggleDebugLight").name("lumière de debug (O)");
     }
 }
