@@ -51,7 +51,7 @@ export default class Water {
             Object.assign(shader.uniforms, this.waves.uniforms);
 
             shader.vertexShader = shader.vertexShader
-                .replace("#include <common>", `#include <common>\n${this.waves.glslHeader}`)
+                .replace("#include <common>", `#include <common>\n${this.waves.glslHeader}\nvarying float vRollerCrest;`)
                 // Les normales sont calculées avant la position dans le shader :
                 // on évalue la vague ici et on réutilise waveHeight dans begin_vertex.
                 .replace(
@@ -59,9 +59,22 @@ export default class Water {
                     /* glsl */ `#include <beginnormal_vertex>
 vec3 waveWorld = (modelMatrix * vec4(position, 1.0)).xyz;
 ${this.waves.glslEvaluate}
-objectNormal = normalize(vec3(-waveSlope.x, 1.0, -waveSlope.y));`,
+objectNormal = normalize(vec3(-waveSlope.x, 1.0, -waveSlope.y));
+vRollerCrest = rollerCrest;`,
                 )
                 .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += waveHeight;");
+
+            // Écume des crêtes de houle, ajoutée après le brouillard (NoisyFog remplace
+            // l'inclusion juste avant ce code) : visible dans le noir, comme un liseré
+            shader.fragmentShader = shader.fragmentShader
+                .replace(
+                    "#include <common>",
+                    "#include <common>\nvarying float vRollerCrest;\nuniform vec3 uRollerCrestColor;\nuniform float uRollerCrestIntensity;",
+                )
+                .replace(
+                    "#include <fog_fragment>",
+                    "#include <fog_fragment>\ngl_FragColor.rgb += uRollerCrestColor * uRollerCrestIntensity * vRollerCrest;",
+                );
         };
     }
 

@@ -189,6 +189,11 @@ body.debug .hud-hull {
     opacity: 0;
 }
 
+.hud-storm.is-warning {
+    color: var(--hud-red);
+    animation: hud-charge-low 0.8s ease-in-out infinite alternate;
+}
+
 /* Nom de la zone, en haut au centre */
 .hud-zone {
     position: absolute;

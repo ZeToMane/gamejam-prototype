@@ -2,6 +2,7 @@ import config from "../config";
 import type InputState from "./InputState";
 
 export type GameState = "title" | "playing" | "won" | "lost";
+export type LossCause = "hull" | "storm";
 
 // État de partie. Écran titre au chargement, puis la course démarre au premier input du pilote
 // (le chronomètre part à ce moment). La coque a des points de vie : un choc en retire un,
@@ -16,6 +17,7 @@ export default class Game {
     hull = config.hull.points; // points de vie restants
     invincible = 0; // invincibilité restante (s)
     hitTime = Infinity; // temps depuis le dernier choc (s), pour les effets des vues
+    lossCause: LossCause = "hull";
 
     // Un pas de simulation de durée dt (s)
     step(dt: number, input: InputState) {
@@ -46,13 +48,14 @@ export default class Game {
         this.hull--;
         this.hitTime = 0;
         this.invincible = config.hull.invincibility;
-        if (this.hull <= 0) this.lose();
+        if (this.hull <= 0) this.lose("hull");
         return true;
     }
 
-    lose() {
+    lose(cause: LossCause) {
         if (this.state !== "playing") return;
-        this.hull = 0;
+        this.lossCause = cause;
+        if (cause === "hull") this.hull = 0;
         this.state = "lost";
         this.stateTime = 0;
     }

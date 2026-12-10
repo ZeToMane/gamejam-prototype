@@ -11,6 +11,8 @@ import Lighthouse from "./Lighthouse";
 import Sky from "./Sky";
 import MistVeils from "./MistVeils";
 import TentaclesView from "./TentaclesView";
+import Rain from "./Rain";
+import Lightning from "./Lightning";
 import DebugOverlay from "../Debug/DebugOverlay";
 
 export default class World {
@@ -28,6 +30,8 @@ export default class World {
     sky!: Sky;
     mistVeils!: MistVeils;
     tentaclesView!: TentaclesView;
+    rain!: Rain;
+    lightning!: Lightning;
     debugOverlay?: DebugOverlay;
 
     constructor() {
@@ -46,6 +50,8 @@ export default class World {
         this.lamp = new Lamp(this.boatView, this.atmosphere.noisyFog);
         this.lighthouse = new Lighthouse();
         this.mistVeils = new MistVeils();
+        this.rain = new Rain(this.atmosphere.noisyFog);
+        this.lightning = new Lightning();
         if (this.experience.debug.active) this.debugOverlay = new DebugOverlay();
 
         // Brouillard bruité sur tous les matériaux déjà créés
@@ -65,9 +71,13 @@ export default class World {
     // Relance de partie : les vues repartent sans lissage
     reset() {
         this.boatView.reset();
+        this.lightning.reset();
     }
 
     update() {
+        this.lightning.update();
+        this.atmosphere.setFlash(this.lightning.flash);
+        this.sky.setFlash(this.lightning.flash);
         this.atmosphere.update();
         this.waves.update();
         this.water.update();
@@ -77,6 +87,7 @@ export default class World {
         this.lamp.update(); // après boatView : lit la flottaison
         this.lighthouse.update();
         this.mistVeils.update();
+        this.rain.update(); // après lamp : lit le faisceau
         this.sky.update();
         this.debugOverlay?.update();
     }

@@ -12,6 +12,7 @@ export default class Atmosphere {
     scene: THREE.Scene;
     renderer: Experience["renderer"];
     color = new THREE.Color();
+    flashColor = new THREE.Color(); // éclair, réutilisée
     fog!: THREE.FogExp2;
     noisyFog!: NoisyFog;
     hemisphere!: THREE.HemisphereLight;
@@ -72,6 +73,14 @@ export default class Atmosphere {
         if (!this.debugLights) return;
         this.debugLights.visible = !this.debugLights.visible;
         this.scene.fog = this.debugLights.visible ? null : this.fog;
+    }
+
+    // Éclair (World/Lightning) : lumière ambiante plus forte, brouillard éclairci
+    setFlash(flash: number) {
+        const c = config.storm.lightning;
+        this.hemisphere.intensity = config.atmosphere.hemisphere.intensity + flash * c.hemisphere;
+        this.flashColor.set(c.color).multiplyScalar(flash * c.fog);
+        this.fog.color.copy(this.color).add(this.flashColor);
     }
 
     update() {

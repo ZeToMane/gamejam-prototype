@@ -18,6 +18,7 @@ export default class Hud {
     stats!: HTMLDivElement;
     distance!: HTMLSpanElement;
     timer!: HTMLSpanElement;
+    storm!: HTMLSpanElement;
     hint!: HTMLDivElement;
     banner!: HTMLDivElement;
     bannerTitle!: HTMLDivElement;
@@ -42,6 +43,8 @@ export default class Hud {
     shownCharge = -1; // en pourcents
     shownLow = false;
     shownHorn = -1; // recharge de la corne, en pourcents
+    shownStorm = -1; // secondes restantes avant la tempête
+    shownWarning = false;
     shownZone = -1;
     shownEntered = 0;
 
@@ -77,6 +80,7 @@ export default class Hud {
         this.stats = this.create("div", "hud-stats", this.root);
         this.distance = this.create("span", "hud-distance", this.stats);
         this.timer = this.create("span", "hud-timer", this.stats);
+        this.storm = this.create("span", "hud-storm", this.stats);
 
         this.hint = this.create("div", "hud-hint", this.root);
         this.hint.textContent = "Pilote : Z pour avancer";
@@ -109,7 +113,7 @@ export default class Hud {
         this.setRole(roles, "Dynamo", ["K ↔ L", "recharger la lampe", "Molette", "recharger aussi"]);
 
         this.create("div", "hud-goal", this.screen).textContent =
-            "Rejoignez le phare. La coque ne tient que quelques chocs.";
+            "Rejoignez le phare avant la tempête. La coque ne tient que quelques chocs.";
         this.create("div", "hud-start", this.screen).textContent = "Espace pour appareiller";
     }
 
@@ -196,6 +200,13 @@ export default class Hud {
         this.showBanner("Cap sur le phare", config.zones[zones.current].message);
     }
 
+    // Secondes entières en m:ss
+    formatClock(seconds: number) {
+        const minutes = Math.floor(seconds / 60);
+        const rest = seconds % 60;
+        return `${minutes}:${rest < 10 ? "0" : ""}${rest}`;
+    }
+
     // Temps en m:ss.d
     formatTime(seconds: number) {
         const tenths = Math.floor(seconds * 10);
@@ -246,7 +257,7 @@ export default class Hud {
             this.shownState = game.state;
             this.root.dataset.state = game.state;
             if (game.state === "lost") {
-                this.title.textContent = "Échoué";
+                this.title.textContent = game.lossCause === "storm" ? "Pris par la tempête" : "Échoué";
                 this.subtitle.textContent = "Espace pour recommencer — N : nouveau niveau";
             } else if (game.state === "won") {
                 this.title.textContent = "Arrivés au phare";
@@ -263,6 +274,18 @@ export default class Hud {
             if (low !== this.shownLow) {
                 this.shownLow = low;
                 this.charge.classList.toggle("is-low", low);
+            }
+        }
+
+        // Tempête : chrono qui passe au rouge sous config.storm.warning
+        const remaining = Math.ceil(this.experience.storm.remaining);
+        if (remaining !== this.shownStorm) {
+            this.shownStorm = remaining;
+            this.storm.textContent = `tempête ${this.formatClock(remaining)}`;
+            const warning = remaining <= config.storm.warning;
+            if (warning !== this.shownWarning) {
+                this.shownWarning = warning;
+                this.storm.classList.toggle("is-warning", warning);
             }
         }
 

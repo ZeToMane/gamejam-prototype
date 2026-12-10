@@ -66,7 +66,7 @@ const config = {
         },
         {
             name: "La Houle",
-            message: "La mer se creuse.",
+            message: "La mer se creuse. Prenez les rouleaux de face.",
             start: 525,
             rocksFactor: 1,
         },
@@ -145,6 +145,59 @@ const config = {
         front: 2, // éclat en plus au passage de l'onde
         rim: 2.2, // finesse du liseré (grand = arêtes plus fines)
         fill: 0.12, // lueur des faces vues de face (0 = arêtes seules)
+    },
+    // Houle (Sim/Swells) : rouleaux qui avancent vers le bateau dans leur zone. Chacun est une crête
+    // droite sur toute la largeur ; quand elle passe sous le bateau, il doit la prendre de face.
+    // La vue (Waves) ajoute leur hauteur à l'eau : même fonction dans le shader et sur le CPU.
+    swells: {
+        zone: 3, // index de la zone où ils arrivent
+        max: 6, // taille du pool (fixe aussi la taille du tableau d'uniforms)
+        minInterval: 3.5, // entre deux rouleaux (s)
+        maxInterval: 6,
+        spawnDistance: 75, // la crête apparaît à cette distance devant le bateau (m)
+        maxAngle: 35, // direction de la houle : ±cet angle autour de -Z (°)
+        minSpeed: 5, // vitesse de la crête (m/s)
+        maxSpeed: 8,
+        amplitude: 1.3, // hauteur de la crête (m)
+        width: 3.5, // demi-largeur du profil de la crête (m)
+        grow: 1.5, // montée en hauteur à l'apparition (s)
+        despawnDistance: 40, // passée derrière le bateau de plus de cette distance : libérée (m)
+        headOnAngle: 30, // écart toléré entre le cap et la face du rouleau (°)
+        headOnSpeedKept: 0.85, // pris de face : part de la vitesse gardée
+        push: 5, // pris de travers : vitesse ajoutée dans le sens du rouleau (m/s)
+        // Écume de crête sans brouillard : on voit arriver la houle et son angle dans le noir
+        crestColor: "#b0b0b0",
+        crestIntensity: 0.22,
+        crestSharpness: 4, // grand = ligne plus fine
+    },
+    // Tempête (Sim/Storm, World/Rain, World/Lightning) : chrono sur toute la course, défaite à 0.
+    // L'intensité monte avec le temps écoulé (et d'un coup dans la zone de la houle).
+    storm: {
+        duration: 150, // s
+        warning: 30, // en dessous, le chrono passe au rouge (s)
+        startIntensity: 0.1, // intensité au départ (0 à 1)
+        zoneIntensity: 0.8, // intensité minimale dans la zone de la houle
+        rain: {
+            count: 4000, // gouttes (taille fixe ; l'intensité règle combien sont dessinées)
+            box: 30, // côté de la boîte de pluie autour de la caméra (m)
+            height: 16, // hauteur de la boîte (m)
+            speed: 22, // vitesse de chute (m/s)
+            length: 0.9, // longueur d'un trait (m)
+            wind: 0.25, // inclinaison (m de côté par m de chute)
+            color: "#c8c8c8",
+            opacity: 0.22,
+            beamBoost: 4, // gouttes dans le faisceau de la lampe : plus lumineuses
+        },
+        lightning: {
+            start: 0.35, // intensité à partir de laquelle les éclairs commencent
+            minInterval: 3, // entre deux éclairs à l'intensité max (s)
+            maxInterval: 14, // à l'intensité de départ (s)
+            duration: 0.45, // durée d'un éclair, deux éclats compris (s)
+            color: "#d6dbe6",
+            hemisphere: 1.6, // intensité ajoutée à la lumière ambiante au pic
+            fog: 0.12, // éclaircit le brouillard au pic (part de color)
+            sky: 0.35, // éclaircit le ciel au pic
+        },
     },
     boat: {
         maxSpeedForward: 9,

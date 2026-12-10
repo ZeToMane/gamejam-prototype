@@ -24,6 +24,9 @@ export default class Sky {
         uGlowStrength: { value: number };
         uGlowSharpness: { value: number };
         uTime: { value: number };
+        uFlashColor: { value: THREE.Color };
+        uFlashLow: { value: number };
+        uFlashHigh: { value: number };
     };
 
     constructor(atmosphere: Atmosphere) {
@@ -39,6 +42,9 @@ export default class Sky {
             uGlowStrength: { value: 0 },
             uGlowSharpness: { value: 1 },
             uTime: { value: 0 },
+            uFlashColor: { value: new THREE.Color() },
+            uFlashLow: { value: 0 },
+            uFlashHigh: { value: 0 },
         };
 
         this.setMesh();
@@ -69,6 +75,9 @@ export default class Sky {
                 uniform float uGlowStrength;
                 uniform float uGlowSharpness;
                 uniform float uTime;
+                uniform vec3 uFlashColor;
+                uniform float uFlashLow;
+                uniform float uFlashHigh;
                 varying vec3 vDirection;
                 ${NoisyFog.glslNoise}
                 void main() {
@@ -77,6 +86,8 @@ export default class Sky {
                     vec3 sky = mix(uHorizon * (0.8 + 0.5 * n), uTop, smoothstep(0.0, uHorizonHeight, d.y));
                     float above = smoothstep(-0.01, 0.04, d.y);
                     vec3 color = mix(uFog, sky, above);
+                    // Éclair : sous l'horizon, autant que le brouillard ; au-dessus, plus fort et nuageux
+                    color += uFlashColor * mix(uFlashLow, uFlashHigh * (0.5 + n), above);
                     color += uGlowColor * uGlowStrength * pow(max(dot(d, uGlowDir), 0.0), uGlowSharpness) * (0.4 + 0.6 * n) * above;
                     gl_FragColor = vec4(color, 1.0);
                     #include <colorspace_fragment>
@@ -117,6 +128,14 @@ export default class Sky {
         folder.add(c, "glowStrength", 0, 2, 0.01).name("lueur : force").onChange(apply);
         folder.add(c, "glowSharpness", 1, 200, 1).name("lueur : finesse").onChange(apply);
         folder.add(c, "glowHeight", -50, 100, 1).name("lueur : hauteur (m)");
+    }
+
+    // Éclair (World/Lightning)
+    setFlash(flash: number) {
+        const c = config.storm.lightning;
+        this.uniforms.uFlashColor.value.set(c.color);
+        this.uniforms.uFlashLow.value = flash * c.fog;
+        this.uniforms.uFlashHigh.value = flash * c.sky;
     }
 
     update() {

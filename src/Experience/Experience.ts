@@ -26,6 +26,8 @@ import Zones from "./Sim/Zones";
 import Tentacles from "./Sim/Tentacles";
 import FogBanks from "./Sim/FogBanks";
 import Horn from "./Sim/Horn";
+import Swells from "./Sim/Swells";
+import Storm from "./Sim/Storm";
 import Hud from "./Hud/Hud";
 
 export default class Experience {
@@ -57,6 +59,8 @@ export default class Experience {
     tentacles!: Tentacles;
     fogBanks!: FogBanks;
     horn!: Horn;
+    swells!: Swells;
+    storm!: Storm;
     hud!: Hud;
 
     seed!: number;
@@ -101,6 +105,9 @@ export default class Experience {
         this.fogBanks = new FogBanks();
         this.fogBanks.generate(this.seed);
         this.horn = new Horn();
+        this.swells = new Swells();
+        this.swells.reset(this.seed);
+        this.storm = new Storm();
         if (this.debug.active) this.checkLevel();
         this.setDebug();
 
@@ -294,6 +301,54 @@ export default class Experience {
         horn.add(h, "rim", 0.5, 6, 0.1).name("finesse des arêtes");
         horn.add(h, "fill", 0, 1, 0.01).name("lueur des faces");
         horn.addColor(h, "color").name("couleur");
+
+        const sw = config.swells;
+        const swells = this.debug.gui.addFolder("Houle").close();
+        swells.add(this.swells, "count").name("rouleaux actifs").listen().disable();
+        swells.add(this.swells, "lastImpactAngle").name("dernier écart (°)").listen().disable();
+        swells.add(sw, "minInterval", 0.5, 15, 0.5).name("intervalle min (s)");
+        swells.add(sw, "maxInterval", 0.5, 15, 0.5).name("intervalle max (s)");
+        swells.add(sw, "spawnDistance", 20, 150, 1).name("apparition devant (m)");
+        swells.add(sw, "maxAngle", 0, 70, 1).name("angle max (°)");
+        swells.add(sw, "minSpeed", 1, 20, 0.5).name("vitesse min (m/s)");
+        swells.add(sw, "maxSpeed", 1, 20, 0.5).name("vitesse max (m/s)");
+        swells.add(sw, "amplitude", 0, 4, 0.05).name("hauteur (m)");
+        swells.add(sw, "width", 0.5, 15, 0.1).name("largeur du profil (m)");
+        swells.add(sw, "grow", 0, 5, 0.1).name("montée (s)");
+        swells.add(sw, "headOnAngle", 5, 90, 1).name("tolérance de face (°)");
+        swells.add(sw, "headOnSpeedKept", 0, 1, 0.05).name("de face : vitesse gardée");
+        swells.add(sw, "push", 0, 15, 0.5).name("de travers : poussée (m/s)");
+        swells.addColor(sw, "crestColor").name("écume : couleur");
+        swells.add(sw, "crestIntensity", 0, 2, 0.01).name("écume : intensité");
+        swells.add(sw, "crestSharpness", 0.5, 20, 0.1).name("écume : finesse");
+
+        const st = config.storm;
+        const storm = this.debug.gui.addFolder("Tempête").close();
+        storm.add(this.storm, "remaining", 0, st.duration, 1).name("chrono restant (s)").listen();
+        storm.add(this.storm, "intensity").name("intensité").listen().disable();
+        storm.add(st, "duration", 10, 400, 5).name("durée (s, à la relance)");
+        storm.add(st, "warning", 0, 120, 1).name("alerte sous (s)");
+        storm.add(st, "startIntensity", 0, 1, 0.01).name("intensité au départ");
+        storm.add(st, "zoneIntensity", 0, 1, 0.01).name("intensité dans la houle");
+        const rain = storm.addFolder("Pluie");
+        rain.add(st.rain, "box", 5, 80, 1).name("boîte (m)");
+        rain.add(st.rain, "height", 4, 40, 1).name("hauteur (m)");
+        rain.add(st.rain, "speed", 2, 60, 1).name("vitesse (m/s)");
+        rain.add(st.rain, "length", 0.1, 4, 0.05).name("longueur (m)");
+        rain.add(st.rain, "wind", -1, 1, 0.01).name("vent");
+        rain.addColor(st.rain, "color").name("couleur");
+        rain.add(st.rain, "opacity", 0, 1, 0.01).name("opacité");
+        rain.add(st.rain, "beamBoost", 0, 20, 0.1).name("dans le faisceau");
+        const lightning = storm.addFolder("Éclairs");
+        lightning.add(st.lightning, "start", 0, 1, 0.01).name("à partir de l'intensité");
+        lightning.add(st.lightning, "minInterval", 0.5, 30, 0.5).name("intervalle min (s)");
+        lightning.add(st.lightning, "maxInterval", 0.5, 60, 0.5).name("intervalle max (s)");
+        lightning.add(st.lightning, "duration", 0.1, 2, 0.05).name("durée (s)");
+        lightning.addColor(st.lightning, "color").name("couleur");
+        lightning.add(st.lightning, "hemisphere", 0, 10, 0.1).name("lumière ambiante");
+        lightning.add(st.lightning, "fog", 0, 1, 0.01).name("brouillard");
+        lightning.add(st.lightning, "sky", 0, 2, 0.01).name("ciel");
+        lightning.add({ strike: () => this.world.lightning.strike() }, "strike").name("éclair !");
     }
 
     // Applique les réglages du niveau (couloir, densité...) : nouveau chemin, chunks rechargés
@@ -320,6 +375,8 @@ export default class Experience {
         this.tentacles.generate(this.seed);
         this.fogBanks.generate(this.seed);
         this.horn.reset();
+        this.swells.reset(this.seed);
+        this.storm.reset();
         this.boat.speedFactor = 1;
         this.accumulator = 0;
         this.alpha = 0;
@@ -361,6 +418,8 @@ export default class Experience {
         // Immobile jusqu'au premier input, arrêt net à la victoire comme à la défaite
         if (racing) this.boat.step(config.loop.step, this.inputState);
         else this.boat.stop();
+        this.swells.step(config.loop.step, this.boat, this.game, racing);
+        this.storm.step(config.loop.step, this.game, this.boat.z, racing);
         this.chunks.update(this.boat.z);
         this.collision.step(this.boat, this.game, this.level);
         this.searchlight.step(config.loop.step, this.inputState, this.boat, this.dynamo);
