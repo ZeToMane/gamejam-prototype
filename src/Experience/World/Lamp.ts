@@ -34,6 +34,7 @@ export default class Lamp {
     pointer = new THREE.Vector2();
     plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     hit = new THREE.Vector3();
+    mount = new THREE.Vector3(); // pivot du projecteur, en coordonnées monde
 
     // Direction réelle de la lampe, en coordonnées monde
     angle = 0; // rad, même convention que le cap
@@ -74,6 +75,7 @@ export default class Lamp {
     applySettings() {
         const c = config.lamp;
         this.light.color.set(c.color);
+        this.boatView.trawler.lensMaterial.color.set(c.color);
         this.light.intensity = c.intensity;
         this.light.distance = c.range;
         this.light.angle = c.angle * DEG;
@@ -123,8 +125,6 @@ export default class Lamp {
         folder.add(c, "minTargetDistance", 0, 20, 0.5).name("distance min");
         folder.add(c, "turnRate", 10, 720, 5).name("rotation max (°/s)");
         folder.add(c, "distanceResponse", 0.5, 30, 0.5).name("suivi distance");
-        folder.add(c, "mountForward", -2, 3, 0.05).name("position avant");
-        folder.add(c, "mountHeight", 0, 3, 0.05).name("hauteur");
 
         const beam = folder.addFolder("Cône visible");
         beam.addColor(c.beam, "color").name("couleur").onChange(apply);
@@ -150,13 +150,12 @@ export default class Lamp {
         const c = config.lamp;
         const dt = Math.min(this.experience.time.delta / 1000, config.loop.maxFrameTime);
 
-        // Position de la lampe : à l'avant du bateau, au-dessus de l'eau (suit la flottaison)
+        // Visée depuis le pivot du projecteur sur le toit (suit la flottaison)
         const heading = boat.lerpHeading(alpha);
-        const forwardX = Math.sin(heading);
-        const forwardZ = Math.cos(heading);
-        const lampX = boat.lerpX(alpha) + forwardX * c.mountForward;
-        const lampZ = boat.lerpZ(alpha) + forwardZ * c.mountForward;
-        this.light.position.set(lampX, this.boatView.floatY + c.mountHeight, lampZ);
+        const trawler = this.boatView.trawler;
+        trawler.pivot.getWorldPosition(this.mount);
+        const lampX = this.mount.x;
+        const lampZ = this.mount.z;
 
         // Point visé : rayon caméra → curseur, intersection directe avec le plan y = 0
         this.pointer.set(mouse.x, mouse.y);
@@ -204,6 +203,12 @@ export default class Lamp {
             0,
             lampZ + Math.cos(this.angle) * this.distance,
         );
+
+        // Projecteur : la fourche tourne autour de son axe, le corps vise la cible ;
+        // la lumière part de la vitre
+        trawler.pivot.rotation.y = current;
+        trawler.head.lookAt(this.target.position);
+        trawler.lens.getWorldPosition(this.light.position);
 
         // Cône visible : même angle et même portée que la lumière, pointé vers la cible
         const radius = Math.tan(c.angle * DEG) * c.range;

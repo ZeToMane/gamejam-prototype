@@ -75,6 +75,53 @@ const config = {
             glowDecay: 1.5,
             glowHeight: 1.4, // au-dessus du bas de la coque (m)
         },
+        // Chalutier (World/Trawler), purement visuel ; la coque prend size. Mesures en m, +Z vers l'avant
+        model: {
+            hullColor: "#3a3c40",
+            deckColor: "#4a4642",
+            cabinColor: "#c9c9c6",
+            trimColor: "#262626",
+            windowColor: "#ffd59a", // fenêtres éclairées, sans brouillard
+            hull: {
+                bowLength: 0.38, // part de la longueur où la coque se resserre vers la proue
+                sternWidth: 0.82, // largeur de la poupe, en part de la largeur
+                bottomWidth: 0.55, // largeur du fond, en part de celle du pont
+                bottomLength: 0.9, // longueur du fond, en part de celle du pont
+                sheer: 0.22, // remontée du pont à la proue (m)
+            },
+            cabin: {
+                width: 0.8,
+                length: 0.95,
+                height: 0.62,
+                offset: 0.3, // centre devant le milieu du bateau (pont de travail à l'arrière)
+                roofThickness: 0.05,
+                roofOverhang: 0.06,
+            },
+            windows: {
+                size: 0.15,
+                height: 0.68, // hauteur du centre, en part de la hauteur de la cabine
+                thickness: 0.02,
+            },
+            chimney: {
+                radius: 0.07,
+                height: 0.4,
+                offset: -0.28, // par rapport au centre de la cabine
+                tilt: 0.15, // vers l'arrière (rad)
+            },
+            mast: {
+                radius: 0.03,
+                height: 1.6,
+                offset: -0.55, // sur le pont arrière
+                sparWidth: 0.6, // barre de flèche
+            },
+            // Projecteur sur le toit : la lampe part de sa vitre
+            searchlight: {
+                offset: 0.22, // par rapport au centre de la cabine
+                baseHeight: 0.1, // socle
+                radius: 0.11,
+                length: 0.3,
+            },
+        },
         // Flottaison (purement visuelle) : hauteur de l'eau en 4 points sous la coque
         float: {
             draft: 0.25, // tirant d'eau : partie de la coque sous la surface (m)
@@ -154,8 +201,6 @@ const config = {
         color: "#f4f4f4", // blanc (palette grise)
         intensity: 500, // candelas (lumières physiques de three)
         decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
-        mountForward: 1.2, // position de la lampe devant le centre du bateau (m)
-        mountHeight: 1.8, // hauteur de la lampe au-dessus de l'eau (m)
         turnRate: 120, // vitesse de rotation max de la lampe (°/s)
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
         // Cône visible (World/BeamMaterial) : même angle et même longueur que la lumière
