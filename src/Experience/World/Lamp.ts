@@ -3,6 +3,7 @@ import Experience from "../Experience";
 import config from "../config";
 import type BoatView from "./BoatView";
 import BeamMaterial from "./BeamMaterial";
+import type NoisyFog from "./NoisyFog";
 
 const DEG = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
@@ -22,6 +23,7 @@ export default class Lamp {
     experience: Experience;
     scene: THREE.Scene;
     boatView: BoatView;
+    noisyFog: NoisyFog;
     light!: THREE.SpotLight;
     target!: THREE.Object3D;
     beam!: THREE.Mesh;
@@ -42,10 +44,11 @@ export default class Lamp {
     aimAngleFromHeading = 0; // degrés
     aimDistance = 0;
 
-    constructor(boatView: BoatView) {
+    constructor(boatView: BoatView, noisyFog: NoisyFog) {
         this.experience = Experience.instance;
         this.scene = this.experience.scene;
         this.boatView = boatView;
+        this.noisyFog = noisyFog;
 
         this.setLight();
         this.setBeam();
@@ -207,5 +210,13 @@ export default class Lamp {
         this.beam.position.copy(this.light.position);
         this.beam.scale.set(radius, radius, c.range);
         this.beam.lookAt(this.target.position);
+
+        // Le faisceau creuse le brouillard (vu de dessus)
+        const fog = this.noisyFog.uniforms;
+        fog.uFogBeamPos.value.set(lampX, lampZ);
+        fog.uFogBeamDir.value.set(Math.sin(this.angle), Math.cos(this.angle));
+        fog.uFogBeamCos.value = Math.cos(c.angle * DEG);
+        fog.uFogBeamLength.value = c.range * config.atmosphere.beamClear.lengthFactor;
+        fog.uFogBeamPower.value = this.beam.visible ? 1 : 0;
     }
 }

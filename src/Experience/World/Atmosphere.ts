@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import Experience from "../Experience";
 import config from "../config";
+import NoisyFog from "./NoisyFog";
 
 // Nuit en mer : fond + brouillard de la même couleur, lumière ambiante très faible,
-// aucune lumière directionnelle. En mode #debug, la touche L allume une lumière
+// aucune lumière directionnelle. Le brouillard est bruité et creusé par le faisceau
+// (NoisyFog, appliqué aux matériaux par World une fois la scène construite). En mode #debug, la touche L allume une lumière
 // globale pour voir tout le niveau.
 export default class Atmosphere {
     experience: Experience;
@@ -11,6 +13,7 @@ export default class Atmosphere {
     renderer: Experience["renderer"];
     color = new THREE.Color();
     fog!: THREE.FogExp2;
+    noisyFog!: NoisyFog;
     hemisphere!: THREE.HemisphereLight;
     debugLights?: THREE.Group;
 
@@ -31,6 +34,7 @@ export default class Atmosphere {
         this.fog = new THREE.FogExp2(config.atmosphere.color, config.atmosphere.fogDensity);
         this.scene.fog = this.fog;
         this.scene.background = this.color;
+        this.noisyFog = new NoisyFog();
         this.applyColor();
     }
 
@@ -70,11 +74,28 @@ export default class Atmosphere {
         this.scene.fog = this.debugLights.visible ? null : this.fog;
     }
 
+    update() {
+        this.noisyFog.update(this.experience.time.elapsed / 1000, this.experience.camera.instance);
+    }
+
     setDebug() {
         const a = config.atmosphere;
         const folder = this.experience.debug.gui.addFolder("Atmosphère");
         folder.addColor(a, "color").name("fond + brouillard").onChange(() => this.applyColor());
         folder.add(a, "fogDensity", 0, 0.2, 0.001).name("densité brouillard").onChange(() => (this.fog.density = a.fogDensity));
+        const noise = folder.addFolder("Brouillard bruité");
+        const applyNoise = () => this.noisyFog.applySettings();
+        noise.add(a.noise, "scale", 0.005, 0.5, 0.005).name("fréquence").onChange(applyNoise);
+        noise.add(a.noise, "verticalScale", 0.1, 10, 0.1).name("fréquence verticale").onChange(applyNoise);
+        noise.add(a.noise.drift, "x", -0.3, 0.3, 0.005).name("dérive x").onChange(applyNoise);
+        noise.add(a.noise.drift, "y", -0.3, 0.3, 0.005).name("dérive y").onChange(applyNoise);
+        noise.add(a.noise.drift, "z", -0.3, 0.3, 0.005).name("dérive z").onChange(applyNoise);
+        noise.add(a.noise, "strength", 0, 2, 0.01).name("variation densité").onChange(applyNoise);
+        noise.add(a.noise, "colorVariation", 0, 2, 0.01).name("variation couleur").onChange(applyNoise);
+        noise.add(a.noise, "haze", 0, 1, 0.01).name("voile au ras de l'eau").onChange(applyNoise);
+        noise.add(a.noise, "hazeFalloff", 0.01, 2, 0.01).name("voile : baisse en hauteur").onChange(applyNoise);
+        noise.add(a.beamClear, "amount", 0, 1, 0.01).name("faisceau : creuse").onChange(applyNoise);
+        noise.add(a.beamClear, "lengthFactor", 0.2, 3, 0.05).name("faisceau : longueur");
         folder.addColor(a.hemisphere, "skyColor").name("ambiance ciel").onChange(() => this.hemisphere.color.set(a.hemisphere.skyColor));
         folder.addColor(a.hemisphere, "groundColor").name("ambiance sol").onChange(() => this.hemisphere.groundColor.set(a.hemisphere.groundColor));
         folder.add(a.hemisphere, "intensity", 0, 2, 0.01).name("ambiance intensité").onChange(() => (this.hemisphere.intensity = a.hemisphere.intensity));

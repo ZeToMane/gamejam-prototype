@@ -321,6 +321,21 @@ Chaque étape a un **objectif**, des **tâches** et un **critère de validation*
 - Session de test à deux joueurs, notes sur les questions de la section 8.
 - **Validation :** tous les critères de la section 8 sont cochés.
 
+### Phase 2 — Refonte d'après le proto « Jusqu'au phare » (décidée le 2026-12-10)
+
+Un proto vibe-codé (artefact claude.ai `be9bb051-aec9-420a-9fe2-176e84bfb2ec`, un seul fichier HTML three.js) sert de référence de style et de mécaniques. On **réécrit** ses idées dans notre architecture (règles de la section 3), on ne copie pas son code (allocations par frame, `Math.random()` partout).
+Choix faits : palette **grise, seul le phare est rouge** ; **4 zones à la suite** sur les 700 m ; **coque à points de vie** au lieu de la mort au premier choc ; **pas de son** ; **visuel d'abord**, mécaniques ensuite. L'étape 13 (validation) se fait après cette phase. Ces étapes lèvent les exclusions « écume », « menus » de la section 1.
+
+- **Étape 14 — Ambiance :** palette grise, brouillard bruité qui dérive et s'épaissit au ras de l'eau, **brouillard percé par le faisceau** de la lampe, dôme de ciel (horizon gris, lueur rouge vers le phare), voiles de brume autour du bateau, eau texturée, phare rouge.
+- **Étape 15 — Post-traitement :** grain, vignette, noir et blanc sauf le rouge, contraste, flou de profondeur du premier plan (réglage pour le couper, à cause du coût).
+- **Étape 16 — Rochers et falaises :** colonnes de basalte à facettes (quelques variantes en `InstancedMesh`), anneau d'écume à la base, falaises le long des murs.
+- **Étape 17 — Bateau :** petit chalutier (coque extrudée, cabine aux fenêtres éclairées, cheminée, mât), tête de projecteur qui pivote sur le toit.
+- **Étape 18 — Coque et HUD :** points de vie (rebond, invincibilité courte, clignotement), HUD stylé (polices, coque, messages de zone), écran titre et pause (`Échap` ; `P` reste la touche debug du chemin).
+- **Étape 19 — Éclaireur et dynamo :** flèches → projecteur (←→ pivot, ↑ loin et étroit, ↓ près et large), souris toujours possible ; le pilote garde ZQSD seulement. Dynamo : `K`/`L` en alternance ou molette, la lampe faiblit puis s'éteint (bonne cible pour la manette Arduino).
+- **Étape 20 — Zones, écueils et profondeurs :** 4 zones à la suite avec message d'entrée ; tentacules qui approchent et fuient s'ils restent dans la lumière, **moins de rochers dans leur zone** (réglage par zone).
+- **Étape 21 — Mur de brume et corne :** nappes où la lumière ne porte plus et le bateau ralentit ; corne (`E`, recharge) dont l'écho fait briller les arêtes des rochers proches.
+- **Étape 22 — Houle et tempête :** rouleaux qui avancent vers le bateau (à prendre de face) — ce sont des objets de `Sim/`, la vue les ajoute à la hauteur de l'eau ; chrono de tempête (défaite à 0), pluie, éclairs.
+
 ### Étape bonus (seulement si on le décide) — Manette Arduino
 - Brancher la manette dans `Input/` sans toucher à `Controller/` : par exemple dynamo (`moveAmount`) → gaz du pilote, ou gyroscope (`orientation`) → visée de la lampe à la place de la souris.
 - Le clavier et la souris restent utilisables quand la manette n'est pas connectée.
@@ -344,6 +359,15 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - [x] Étape 11 — Le phare : `World/Lighthouse.ts` au bout du chemin (tour conique sous brouillard, lanterne + halo sprite sans brouillard, 2 faisceaux `BeamMaterial` inclinés tournant en 7 s, flash du halo face à la caméra), hitbox à la base dans `Collision` → `"won"`, cercle affiché avec `H`, réglages `config.lighthouse` / lil-gui « Phare » ; cadrage caméra (`lookAhead` 8) laisse le phare hors champ au départ, non corrigé.
 - [x] Étape 12 — Boucle de jeu et HUD : `Game` (départ au premier input du pilote, chrono `elapsed`, `stateTime`), arrêt net du bateau en fin de partie, relance Espace (même seed) / N (nouvelle seed, écrite dans l'URL) en pleine partie aussi, sans rien recréer ; tremblement + fondu au noir à la défaite, phare plus lumineux à la victoire (`config.game`, lil-gui « Fin de partie ») ; `Hud/Hud.ts` (distance, chrono, aide de départ, messages), barre manette visible seulement en `#debug`.
 - [ ] Étape 13 — Passe de validation (en cours : réglages de jouabilité, voir « Décisions prises » ; reste le profilage et la session à deux)
+- [x] Étape 14 — Ambiance : palette grise (brouillard `#121212`, phare rouge), `World/NoisyFog.ts` (brouillard bruité qui dérive, voile au ras de l'eau, creusé par le faisceau de la lampe, injecté dans tous les matériaux), `World/Sky.ts` (couleur du brouillard sous l'horizon, lueur rouge vers le phare), `World/MistVeils.ts` (64 voiles en brouillard three simple : le bruit dessus coûtait ~14 ms par image), eau texturée calée sur le monde (`World/NoiseTexture.ts`).
+- [ ] Étape 15 — Post-traitement
+- [ ] Étape 16 — Rochers et falaises
+- [ ] Étape 17 — Bateau
+- [ ] Étape 18 — Coque et HUD
+- [ ] Étape 19 — Éclaireur et dynamo
+- [ ] Étape 20 — Zones, écueils et profondeurs
+- [ ] Étape 21 — Mur de brume et corne
+- [ ] Étape 22 — Houle et tempête
 - [ ] Bonus — Manette Arduino
 
 **Décisions prises :**

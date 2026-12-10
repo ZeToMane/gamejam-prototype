@@ -2,6 +2,7 @@ import * as THREE from "three";
 import Experience from "../Experience";
 import config from "../config";
 import type Waves from "./Waves";
+import NoiseTexture from "./NoiseTexture";
 
 // Plan d'eau subdivisé qui suit le bateau. Les vagues sont calculées dans le vertex
 // shader en coordonnées monde (MeshStandardMaterial + onBeforeCompile) : déplacer le
@@ -36,10 +37,14 @@ export default class Water {
 
     setMaterial() {
         const c = config.water;
+        // Traînées grises : la texture est calée sur le monde (voir update), pas sur le plan
+        const map = NoiseTexture.create("streaks", 256, 8);
+        map.repeat.set(c.textureRepeat, c.textureRepeat);
         this.material = new THREE.MeshStandardMaterial({
             color: c.color,
             roughness: c.roughness,
             metalness: c.metalness,
+            map,
         });
 
         this.material.onBeforeCompile = (shader) => {
@@ -77,17 +82,27 @@ objectNormal = normalize(vec3(-waveSlope.x, 1.0, -waveSlope.y));`,
         folder.add(c, "roughness", 0, 1, 0.01).name("rugosité").onChange(() => (this.material.roughness = c.roughness));
         folder.add(c, "metalness", 0, 1, 0.01).name("métal").onChange(() => (this.material.metalness = c.metalness));
         folder.add(this.material, "wireframe").name("fil de fer");
+        folder.add(c, "textureRepeat", 1, 64, 1).name("texture : répétitions")
+            .onChange(() => this.material.map!.repeat.set(c.textureRepeat, c.textureRepeat));
+        folder.add(c, "textureDrift", 0, 1, 0.01).name("texture : glissement (m/s)");
         folder.add(c, "size", 50, 400, 10).name("taille (m)").onFinishChange(() => this.setGeometry());
         folder.add(c, "segments", 10, 300, 1).name("segments").onFinishChange(() => this.setGeometry());
     }
 
     update() {
-        const { boat, alpha } = this.experience;
-        const cell = config.water.size / config.water.segments;
+        const { boat, alpha, time } = this.experience;
+        const c = config.water;
+        const cell = c.size / c.segments;
         this.mesh.position.set(
             Math.round(boat.lerpX(alpha) / cell) * cell,
             0,
             Math.round(boat.lerpZ(alpha) / cell) * cell,
         );
+
+        // Le plan se déplace avec le bateau : on décale la texture d'autant pour qu'elle reste
+        // fixe sur le monde (u suit +x, v suit -z après la rotation du plan), plus un léger glissement
+        const tiles = c.textureRepeat / c.size;
+        const drift = (time.elapsed / 1000) * c.textureDrift;
+        this.material.map!.offset.set((this.mesh.position.x + drift) * tiles, -this.mesh.position.z * tiles);
     }
 }

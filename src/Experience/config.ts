@@ -67,9 +67,9 @@ const config = {
             starboard: "#2aff6a", // tribord (droite), vert
             stern: "#fff4dc", // poupe, blanc
             height: 0.12, // au-dessus du pont (m)
-            hullEmissive: "#1c2a3d", // lueur très faible de la coque
+            hullEmissive: "#1a1a1a", // lueur très faible de la coque
             // Petite lumière de pont : éclaire le bateau et l'eau juste autour
-            glowColor: "#ffd9a8",
+            glowColor: "#e6e6e6",
             glowIntensity: 3, // candelas
             glowDistance: 7, // portée (m)
             glowDecay: 1.5,
@@ -97,7 +97,7 @@ const config = {
         maxAttempts: 150, // tirages max par chunk (avec rejet)
         minGap: 1, // espace minimal entre deux rochers (m)
         sink: 0.6, // base enfoncée sous le niveau moyen de l'eau (m)
-        color: "#2b2e33", // gris foncé, sans emissive
+        color: "#262626", // gris foncé, sans emissive
         roughness: 1,
     },
     lamp: {
@@ -106,7 +106,7 @@ const config = {
         range: 50, // portée de la lumière, et distance max de la cible
         maxAngleFromHeading: 100, // débattement de part et d'autre du cap
         minTargetDistance: 5, // la distance max est la portée
-        color: "#fff1d6", // blanc chaud
+        color: "#f4f4f4", // blanc (palette grise)
         intensity: 500, // candelas (lumières physiques de three)
         decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
         mountForward: 1.2, // position de la lampe devant le centre du bateau (m)
@@ -115,7 +115,7 @@ const config = {
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
         // Cône visible (World/BeamMaterial) : même angle et même longueur que la lumière
         beam: {
-            color: "#fff1d6",
+            color: "#f4f4f4",
             intensity: 0.35, // force à la base
             lengthFalloff: 1.6, // baisse le long du cône
             edgeFalloff: 2, // baisse vers les bords
@@ -129,13 +129,28 @@ const config = {
         shadowNormalBias: 0.05,
     },
     atmosphere: {
-        color: "#03060d", // fond + brouillard, bleu nuit presque noir
+        color: "#121212", // fond + brouillard : gris sombre (palette grise, seul le phare est rouge)
         fogDensity: 0.04,
+        // Brouillard bruité (World/NoisyFog) : la densité varie dans l'espace et dérive
+        noise: {
+            scale: 0.1, // fréquence du bruit (1/m), grand = bancs plus petits
+            verticalScale: 2.4, // fréquence verticale relative, grand = couches plus fines
+            drift: { x: 0.06, y: -0.02, z: 0.035 }, // dérive du bruit (en unités du bruit par seconde)
+            strength: 0.9, // variation de la densité (0 = brouillard uniforme)
+            colorVariation: 0.6, // variation de la couleur du brouillard
+            haze: 0.22, // voile ajouté au ras de l'eau
+            hazeFalloff: 0.2, // disparition du voile avec la hauteur (1/m)
+        },
+        // Le faisceau de la lampe creuse le brouillard (vu de dessus)
+        beamClear: {
+            amount: 0.88, // part du brouillard retirée dans le faisceau (0 à 1)
+            lengthFactor: 1.3, // longueur de la zone creusée, en part de la portée de la lampe
+        },
         // Seule lumière permanente : très faible, aucune lumière directionnelle
         hemisphere: {
-            skyColor: "#2a3a5c",
-            groundColor: "#05080f",
-            intensity: 0.08,
+            skyColor: "#b0b0b0",
+            groundColor: "#080808",
+            intensity: 0.1,
         },
         // Touche L en #debug : lumière globale (et brouillard coupé) pour voir tout le niveau
         debugLight: { hemisphereIntensity: 1.2, directionalIntensity: 2 },
@@ -143,9 +158,11 @@ const config = {
     water: {
         segments: 150,
         size: 200, // le plan suit le bateau, aligné sur sa grille de sommets
-        color: "#0a1420",
-        roughness: 0.25,
+        color: "#4a4a4a", // multiplié par la texture de traînées (gris 90 à 255)
+        roughness: 0.24,
         metalness: 0,
+        textureRepeat: 16, // répétitions de la texture sur le plan
+        textureDrift: 0.05, // glissement de la texture (m/s)
         // Somme de sinus directionnels (hauteur seule, pas de déplacement horizontal) :
         // la même fonction tourne dans le shader et sur le CPU (flottaison, étape 7).
         // direction en degrés (0 = +Z, comme le cap), longueur d'onde en m, vitesse en m/s.
@@ -163,15 +180,15 @@ const config = {
         towerTopRatio: 0.7, // rayon du sommet / rayon de la base (tour légèrement conique)
         towerSink: 1, // base enfoncée sous l'eau (m)
         towerSegments: 24,
-        towerColor: "#8f8c86", // soumise au brouillard : n'apparaît qu'en approchant
+        towerColor: "#8a8a8a", // soumise au brouillard : n'apparaît qu'en approchant
         towerRoughness: 0.9,
         hitboxFactor: 1.15, // rayon de la hitbox / rayon de la base
         lanternRadius: 1.8,
         lanternHeight: 2.5,
-        lanternColor: "#ffd79a", // MeshBasicMaterial, sans brouillard
+        lanternColor: "#ff3020", // MeshBasicMaterial, sans brouillard : le seul rouge de la scène
         // Halo : sprite additif de taille fixe à l'écran
         halo: {
-            color: "#ffd79a",
+            color: "#ff2414",
             size: 0.08, // taille à l'écran (sizeAttenuation: false)
             intensity: 0.5, // force hors flash
             flashIntensity: 2, // force ajoutée quand un faisceau pointe vers la caméra
@@ -181,7 +198,7 @@ const config = {
         // Deux projecteurs opposés, comme la lampe du bateau : cône visible (BeamMaterial, sans brouillard)
         // et SpotLight alignés, penchés vers la mer. La tache de lumière tourne autour du phare.
         beam: {
-            color: "#ffe2a8",
+            color: "#ff1f14",
             intensity: 0.5,
             lengthFalloff: 1.2,
             edgeFalloff: 1.5,
@@ -193,7 +210,7 @@ const config = {
         },
         // Lumière au pied de la tour, côté arrivée (-Z) : éclaire la tour et la mer autour quand on approche
         base: {
-            color: "#ffcf8a",
+            color: "#ff3a28",
             intensity: 120, // candelas
             distance: 35, // portée (m)
             decay: 1,
@@ -203,11 +220,38 @@ const config = {
         },
         // Lumière des projecteurs (même angle, inclinaison et longueur que le cône visible)
         sweep: {
-            color: "#ffe2a8",
+            color: "#ff2a1a",
             intensity: 3000, // candelas
             decay: 1,
             penumbra: 0.4,
         },
+    },
+    // Dôme de ciel (World/Sky), centré sur la caméra
+    sky: {
+        radius: 1000, // < camera.far
+        top: "#101010",
+        horizon: "#2c2c2c", // un peu plus clair que le brouillard : lueur à l'horizon
+        horizonHeight: 0.38, // hauteur (sinus de l'angle) où le ciel atteint la couleur du haut
+        glowColor: "#ff1408", // lueur dans la direction du phare
+        glowStrength: 0.3,
+        glowSharpness: 40, // grand = lueur plus serrée
+        glowHeight: 30, // hauteur visée au-dessus du phare (m), relève la lueur au-dessus de l'horizon
+    },
+    // Voiles de brume (World/MistVeils) : sprites qui dérivent autour du bateau
+    veils: {
+        count: 64, // taille du pool (fixe)
+        color: "#6a6a6a",
+        opacity: 0.12,
+        minSize: 15, // m
+        maxSize: 37,
+        ahead: 22, // centre de la zone d'apparition, devant le bateau (m)
+        minRadius: 9, // autour de ce centre
+        maxRadius: 55,
+        minHeight: 0.5,
+        maxHeight: 4,
+        recycleDistance: 62, // au-delà, le voile est replacé devant
+        behind: 11, // passé derrière le bateau de plus de cette distance : replacé
+        drift: 0.5, // dérive latérale (m/s)
     },
     // Fin de partie (effets purement visuels)
     game: {
