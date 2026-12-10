@@ -253,6 +253,40 @@ const config = {
         behind: 11, // passé derrière le bateau de plus de cette distance : replacé
         drift: 0.5, // dérive latérale (m/s)
     },
+    // Post-traitement (PostProcessing.ts) : une seule passe plein écran
+    post: {
+        enabled: true,
+        resolutionScale: 1, // résolution de la scène / résolution de l'écran (le grain reste net)
+        samples: 2, // MSAA de la cible de rendu (0, 2 ou 4) : 4 coûte ~15 % de plus pour peu de différence
+        halfFloat: true, // demi-flottants : sans eux, bandes visibles dans le brouillard (le contraste les accentue)
+        exposure: 1.15, // multiplie la couleur linéaire avant le reste
+        saturation: 0, // saturation hors rouge (0 = noir et blanc)
+        // Le rouge garde sa couleur : part du rouge dans la couleur ((r - max(g, b)) / r)
+        red: {
+            threshold: 0.35, // en dessous : gris
+            softness: 0.3, // transition vers la couleur
+            saturation: 1.1, // saturation des zones rouges
+        },
+        contrast: 1.25,
+        contrastPivot: 0.12, // valeur (sRGB) qui ne bouge pas : scène sombre, pivot bas
+        vignette: {
+            strength: 0.6,
+            radius: 0.45, // 0 = centre, 1 = coin
+            softness: 0.6,
+        },
+        grain: {
+            amount: 0.06,
+            size: 1.5, // taille des grains (px CSS)
+        },
+        // Flou du premier plan, d'après la profondeur (coûteux : se coupe ici)
+        dof: {
+            enabled: true,
+            start: 16, // net au-delà (m)
+            end: 9, // flou maximal en deçà (m)
+            radius: 6, // rayon du flou maximal (px CSS)
+            samples: 8, // échantillons du flou (moins = plus rapide, plus de bruit, masqué par le grain)
+        },
+    },
     // Fin de partie (effets purement visuels)
     game: {
         shakeDuration: 0.4, // tremblement de caméra à la défaite (s)
