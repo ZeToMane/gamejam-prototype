@@ -60,7 +60,7 @@ const config = {
         },
         {
             name: "Le Mur de brume",
-            message: "La brume s'épaissit.",
+            message: "La brume s'épaissit. Sonnez la corne (E) : l'écho révèle les rochers.",
             start: 350,
             rocksFactor: 1,
         },
@@ -112,6 +112,39 @@ const config = {
             rippleMin: 1.5, // rayon (m)
             rippleMax: 7,
         },
+    },
+    // Mur de brume (Sim/FogBanks, World/NoisyFog) : bandes de brume épaisse en travers du niveau,
+    // tirées avec la seed dans leur zone. Au cœur d'une bande, le bateau ralentit et la lampe ne
+    // porte plus ; à l'écran, le brouillard se referme au-delà de quelques mètres.
+    fogBanks: {
+        zone: 2, // index de la zone où elles apparaissent
+        count: 3, // par partie (au plus max)
+        max: 6, // taille du tableau (fixe aussi la taille du tableau d'uniforms)
+        minLength: 42, // épaisseur d'une bande en z (m), au plus la longueur de zone / count
+        maxLength: 56,
+        fade: 8, // entrée et sortie progressives pour le bateau et la lampe (m)
+        speedFactor: 0.5, // vitesses du bateau multipliées par ce facteur au cœur
+        lampRange: 0.25, // portée de la lampe au cœur, en part de la portée normale
+        // Affichage (NoisyFog) : la part du trajet caméra → point passée dans la brume épaissit le
+        // brouillard, au-delà de near (le bateau, à ~18 m de la caméra, reste lisible)
+        near: 18, // m
+        boost: 6, // profondeur de brouillard ajoutée par mètre de brume au-delà de near
+        color: "#2a2a2a", // teinte de la brume épaisse (un peu plus claire que le fond)
+        tint: 1, // part de cette teinte quand tout le trajet est dans la brume
+        edgeNoise: 8, // les bords des bandes ondulent avec le bruit du brouillard (m)
+    },
+    // Corne (Sim/Horn, RocksView) : E, avec une recharge. Une onde part du bateau ; les rochers et
+    // les falaises qu'elle atteint font briller leurs arêtes à travers la brume, puis s'éteignent.
+    horn: {
+        cooldown: 6, // recharge (s)
+        radius: 40, // portée de l'écho (m)
+        speed: 35, // vitesse de l'onde (m/s)
+        glowDuration: 2.5, // lueur après le passage de l'onde (s)
+        color: "#e8e8e8",
+        intensity: 0.9, // force de la lueur des arêtes
+        front: 2, // éclat en plus au passage de l'onde
+        rim: 2.2, // finesse du liseré (grand = arêtes plus fines)
+        fill: 0.12, // lueur des faces vues de face (0 = arêtes seules)
     },
     boat: {
         maxSpeedForward: 9,

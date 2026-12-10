@@ -15,6 +15,8 @@ function positionHash(x: number, z: number, salt: number) {
 // Rochers actifs de la simulation (lecture seule), dessinés en colonnes de basalte :
 // un InstancedMesh par variante de groupe de colonnes, slots libres cachés (count),
 // plus un anneau d'écume par rocher. Les géométries et le matériau servent aussi aux falaises.
+// Corne (Sim/Horn) : l'onde part de l'origine du coup et fait briller les arêtes des colonnes
+// qu'elle atteint, après le brouillard (visibles à travers la brume), puis la lueur s'éteint.
 export default class RocksView {
     experience: Experience;
     scene: THREE.Scene;
@@ -26,6 +28,19 @@ export default class RocksView {
 
     private counts!: Int32Array; // instances par variante, recalculées à chaque changement
     private dummy = new THREE.Object3D();
+
+    hornUniforms = {
+        uHornOrigin: { value: new THREE.Vector2() },
+        uHornTime: { value: 1e6 }, // temps depuis le coup (s), très grand = aucun écho
+        uHornRadius: { value: 0 },
+        uHornSpeed: { value: 1 },
+        uHornDuration: { value: 1 },
+        uHornColor: { value: new THREE.Color() },
+        uHornIntensity: { value: 0 },
+        uHornFront: { value: 0 },
+        uHornRim: { value: 1 },
+        uHornFill: { value: 0 },
+    };
 
     constructor(waves: Waves) {
         this.experience = Experience.instance;
@@ -43,6 +58,74 @@ export default class RocksView {
             flatShading: true, // facettes des prismes
             vertexColors: true, // teinte par colonne
         });
+
+        const uniforms = this.hornUniforms;
+        this.material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, uniforms);
+            shader.vertexShader = shader.vertexShader
+                .replace("#include <common>", "#include <common>\nvarying vec3 vHornWorld;")
+                .replace(
+                    "#include <project_vertex>",
+                    /* glsl */ `#include <project_vertex>
+vec4 hornWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+hornWorld = instanceMatrix * hornWorld;
+#endif
+vHornWorld = (modelMatrix * hornWorld).xyz;`,
+                );
+            shader.fragmentShader = shader.fragmentShader
+                .replace(
+                    "#include <common>",
+                    /* glsl */ `#include <common>
+varying vec3 vHornWorld;
+uniform vec2 uHornOrigin;
+uniform float uHornTime;
+uniform float uHornRadius;
+uniform float uHornSpeed;
+uniform float uHornDuration;
+uniform vec3 uHornColor;
+uniform float uHornIntensity;
+uniform float uHornFront;
+uniform float uHornRim;
+uniform float uHornFill;`,
+                )
+                // Après le brouillard (NoisyFog remplace cette inclusion juste avant ce code)
+                .replace(
+                    "#include <fog_fragment>",
+                    /* glsl */ `#include <fog_fragment>
+{
+    float hornDistance = length(vHornWorld.xz - uHornOrigin);
+    float hornSince = uHornTime - hornDistance / uHornSpeed; // temps depuis le passage de l'onde
+    if (hornSince > 0.0 && hornSince < uHornDuration && hornDistance < uHornRadius) {
+        float fade = 1.0 - hornSince / uHornDuration;
+        float reach = 1.0 - smoothstep(uHornRadius * 0.7, uHornRadius, hornDistance);
+        float front = 1.0 + uHornFront * exp(-hornSince * 10.0);
+        // Arêtes : faces vues de biais (facettes plates des prismes)
+        float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), uHornRim);
+        float edge = mix(uHornFill, 1.0, rim);
+        gl_FragColor.rgb += uHornColor * uHornIntensity * fade * fade * reach * front * edge;
+    }
+}`,
+                );
+        };
+        this.material.customProgramCacheKey = () => "rocksHorn";
+    }
+
+    // Écho de la corne : uniforms lus depuis Sim/Horn (temps interpolé)
+    updateHorn() {
+        const { horn, alpha } = this.experience;
+        const h = config.horn;
+        const u = this.hornUniforms;
+        u.uHornOrigin.value.set(horn.x, horn.z);
+        u.uHornTime.value = Number.isFinite(horn.time) ? horn.time + alpha * config.loop.step : 1e6;
+        u.uHornRadius.value = h.radius;
+        u.uHornSpeed.value = Math.max(0.1, h.speed);
+        u.uHornDuration.value = Math.max(0.01, h.glowDuration);
+        u.uHornColor.value.set(h.color);
+        u.uHornIntensity.value = h.intensity;
+        u.uHornFront.value = h.front;
+        u.uHornRim.value = h.rim;
+        u.uHornFill.value = h.fill;
     }
 
     // (Re)construit les variantes de groupes de colonnes et leurs InstancedMesh
@@ -108,6 +191,7 @@ export default class RocksView {
     }
 
     update() {
+        this.updateHorn();
         const collision = this.experience.collision;
         if (collision.rocksVersion === this.version) return;
         this.version = collision.rocksVersion;

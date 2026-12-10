@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import config from "../config";
+import type FogBanks from "../Sim/FogBanks";
 
 // Bruit 3D (valeur + fBm à 4 octaves), partagé avec le ciel
 const GLSL_NOISE = /* glsl */ `
@@ -30,6 +31,9 @@ float fogFbm(vec3 p) {
 // - un voile s'ajoute au ras de l'eau ;
 // - dans le faisceau de la lampe (vu de dessus), le brouillard est moins épais :
 //   la lumière « creuse » la brume. Lamp écrit la position et la direction du faisceau.
+// - mur de brume : la part du trajet caméra → point passée dans une bande de brume (Sim/FogBanks,
+//   bandes en z sur toute la largeur, bords ondulés par le bruit) épaissit le brouillard au-delà
+//   de config.fogBanks.near et le teinte d'un gris plus clair.
 // Reste compatible avec le FogExp2 de la scène (densité et couleur) : sans brouillard
 // (touche L en debug), USE_FOG n'est pas défini et rien ne change.
 export default class NoisyFog {
@@ -51,6 +55,14 @@ export default class NoisyFog {
         uFogBeamLength: { value: 0 },
         uFogBeamPower: { value: 0 },
         uFogBeamClear: { value: 0 },
+        // Mur de brume (copié depuis Sim/FogBanks à chaque frame)
+        uFogWalls: { value: Array.from({ length: config.fogBanks.max }, () => new THREE.Vector2()) },
+        uFogWallCount: { value: 0 },
+        uFogWallNear: { value: 0 },
+        uFogWallBoost: { value: 0 },
+        uFogWallTint: { value: 0 },
+        uFogWallEdge: { value: 0 },
+        uFogWallColor: { value: new THREE.Color() },
     };
 
     constructor() {
@@ -67,6 +79,21 @@ export default class NoisyFog {
         u.uFogHaze.value = n.haze;
         u.uFogHazeFalloff.value = n.hazeFalloff;
         u.uFogBeamClear.value = config.atmosphere.beamClear.amount;
+    }
+
+    // Bandes du mur de brume et réglages d'affichage (sans allocation)
+    updateWalls(fogBanks: FogBanks) {
+        const f = config.fogBanks;
+        const u = this.uniforms;
+        const walls = u.uFogWalls.value;
+        const count = Math.min(fogBanks.count, walls.length);
+        for (let i = 0; i < count; i++) walls[i].set(fogBanks.start[i], fogBanks.end[i]);
+        u.uFogWallCount.value = count;
+        u.uFogWallNear.value = f.near;
+        u.uFogWallBoost.value = f.boost;
+        u.uFogWallTint.value = f.tint;
+        u.uFogWallEdge.value = f.edgeNoise;
+        u.uFogWallColor.value.set(f.color);
     }
 
     // Ajoute le brouillard bruité à un matériau three standard (pas aux ShaderMaterial,
@@ -114,7 +141,27 @@ uniform float uFogBeamCos;
 uniform float uFogBeamLength;
 uniform float uFogBeamPower;
 uniform float uFogBeamClear;
-${GLSL_NOISE}`,
+#define FOG_WALLS_MAX ${config.fogBanks.max}
+uniform vec2 uFogWalls[FOG_WALLS_MAX];
+uniform int uFogWallCount;
+uniform float uFogWallNear;
+uniform float uFogWallBoost;
+uniform float uFogWallTint;
+uniform float uFogWallEdge;
+uniform vec3 uFogWallColor;
+${GLSL_NOISE}
+// Part du trajet caméra → point (en z) passée dans les bandes de brume, bords décalés de wobble
+float fogWallShare(float cameraZ, float pointZ, float wobble) {
+    float z0 = min(cameraZ, pointZ);
+    float z1 = max(cameraZ, pointZ) + 0.01;
+    float inside = 0.0;
+    for (int i = 0; i < FOG_WALLS_MAX; i++) {
+        if (i >= uFogWallCount) break;
+        vec2 wall = uFogWalls[i] + wobble;
+        inside += max(0.0, min(z1, wall.y) - max(z0, wall.x));
+    }
+    return min(1.0, inside / (z1 - z0));
+}`,
                 )
                 .replace(
                     "#include <fog_fragment>",
@@ -129,7 +176,14 @@ float inBeam = uFogBeamPower
     * smoothstep(uFogBeamCos - 0.06, uFogBeamCos + 0.02, beamAlign)
     * (1.0 - smoothstep(uFogBeamLength * 0.55, uFogBeamLength, beamDistance));
 
-float fogDepth = vFogDepth * (1.0 + uFogNoiseStrength * (fogNoise - 0.5)) * (1.0 - uFogBeamClear * inBeam);
+float fogDepth = vFogDepth * (1.0 + uFogNoiseStrength * (fogNoise - 0.5));
+
+// Mur de brume : chaque mètre de brume au-delà de near ajoute de la profondeur de brouillard
+float wallShare = fogWallShare(cameraPosition.z, vFogWorld.z, (fogNoise - 0.5) * uFogWallEdge);
+fogDepth += max(0.0, wallShare * vFogDepth - uFogWallNear) * uFogWallBoost;
+// Le faisceau creuse aussi la brume épaisse (sur sa portée, raccourcie dans le mur)
+fogDepth *= 1.0 - uFogBeamClear * inBeam;
+vec3 fogTarget = mix(fogColor, uFogWallColor, wallShare * uFogWallTint);
 #ifdef FOG_EXP2
     float fogFactor = 1.0 - exp(-fogDensity * fogDensity * fogDepth * fogDepth);
 #else
@@ -140,7 +194,7 @@ fogFactor = clamp(fogFactor + fogHaze * fogNoise * uFogHaze, 0.0, 1.0);
 // La variation de couleur s'efface dans le brouillard complet : au loin, tout se fond dans
 // la couleur unie du fond (sinon les rochers lointains ressortent en silhouettes bruitées)
 float fogTint = 1.0 + uFogColorNoise * (fogNoise - 0.5) * (1.0 - fogFactor);
-gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * fogTint, fogFactor);
+gl_FragColor.rgb = mix(gl_FragColor.rgb, fogTarget * fogTint, fogFactor);
 #endif`,
                 );
         };

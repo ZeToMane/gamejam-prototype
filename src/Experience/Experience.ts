@@ -24,6 +24,8 @@ import Chunks from "./Sim/Chunks";
 import Searchlight from "./Sim/Searchlight";
 import Zones from "./Sim/Zones";
 import Tentacles from "./Sim/Tentacles";
+import FogBanks from "./Sim/FogBanks";
+import Horn from "./Sim/Horn";
 import Hud from "./Hud/Hud";
 
 export default class Experience {
@@ -53,6 +55,8 @@ export default class Experience {
     searchlight!: Searchlight;
     zones!: Zones;
     tentacles!: Tentacles;
+    fogBanks!: FogBanks;
+    horn!: Horn;
     hud!: Hud;
 
     seed!: number;
@@ -94,6 +98,9 @@ export default class Experience {
         this.zones.reset(this.boat.z);
         this.tentacles = new Tentacles();
         this.tentacles.generate(this.seed);
+        this.fogBanks = new FogBanks();
+        this.fogBanks.generate(this.seed);
+        this.horn = new Horn();
         if (this.debug.active) this.checkLevel();
         this.setDebug();
 
@@ -257,6 +264,36 @@ export default class Experience {
             sub.add(zone, "rocksFactor", 0, 1.5, 0.05).name("densité de rochers");
         }
         zones.add({ regenerate: () => this.regenerateLevel() }, "regenerate").name("régénérer le niveau");
+
+        const f = config.fogBanks;
+        const fog = this.debug.gui.addFolder("Mur de brume").close();
+        fog.add(this.fogBanks, "density").name("brume au bateau").listen().disable();
+        fog.add(this.boat, "speedFactor").name("facteur de vitesse").listen().disable();
+        fog.add(this.searchlight, "range").name("portée de la lampe").listen().disable();
+        fog.add(f, "count", 0, f.max, 1).name("bandes").onFinishChange(() => this.regenerateLevel());
+        fog.add(f, "minLength", 5, 60, 1).name("épaisseur min (m)").onFinishChange(() => this.regenerateLevel());
+        fog.add(f, "maxLength", 5, 60, 1).name("épaisseur max (m)").onFinishChange(() => this.regenerateLevel());
+        fog.add(f, "fade", 0, 20, 0.5).name("entrée progressive (m)");
+        fog.add(f, "speedFactor", 0.1, 1, 0.05).name("vitesse au cœur");
+        fog.add(f, "lampRange", 0.1, 1, 0.05).name("portée lampe au cœur");
+        fog.add(f, "near", 0, 50, 1).name("affichage : net en deçà (m)");
+        fog.add(f, "boost", 0, 10, 0.1).name("affichage : épaississement");
+        fog.add(f, "tint", 0, 1, 0.01).name("affichage : part de teinte");
+        fog.add(f, "edgeNoise", 0, 30, 0.5).name("affichage : bords ondulés (m)");
+        fog.addColor(f, "color").name("affichage : teinte");
+
+        const h = config.horn;
+        const horn = this.debug.gui.addFolder("Corne").close();
+        horn.add(this.horn, "cooldown").name("recharge restante").listen().disable();
+        horn.add(h, "cooldown", 0, 20, 0.5).name("recharge (s)");
+        horn.add(h, "radius", 5, 100, 1).name("portée (m)");
+        horn.add(h, "speed", 5, 150, 1).name("vitesse de l'onde (m/s)");
+        horn.add(h, "glowDuration", 0.2, 8, 0.1).name("durée de la lueur (s)");
+        horn.add(h, "intensity", 0, 4, 0.05).name("intensité");
+        horn.add(h, "front", 0, 6, 0.1).name("éclat de l'onde");
+        horn.add(h, "rim", 0.5, 6, 0.1).name("finesse des arêtes");
+        horn.add(h, "fill", 0, 1, 0.01).name("lueur des faces");
+        horn.addColor(h, "color").name("couleur");
     }
 
     // Applique les réglages du niveau (couloir, densité...) : nouveau chemin, chunks rechargés
@@ -264,6 +301,7 @@ export default class Experience {
         this.level.generate(this.seed);
         this.chunks.reload(this.boat.z);
         this.tentacles.generate(this.seed);
+        this.fogBanks.generate(this.seed);
     }
 
     // Relance instantanée : pools réinitialisés, rien n'est recréé
@@ -280,6 +318,9 @@ export default class Experience {
         this.searchlight.reset();
         this.zones.reset(this.boat.z);
         this.tentacles.generate(this.seed);
+        this.fogBanks.generate(this.seed);
+        this.horn.reset();
+        this.boat.speedFactor = 1;
         this.accumulator = 0;
         this.alpha = 0;
         this.world.reset();
@@ -311,6 +352,12 @@ export default class Experience {
         // La charge ne baisse qu'une fois la course partie
         const racing = this.game.state === "playing" && this.game.started;
         this.dynamo.step(config.loop.step, this.inputState, racing);
+        this.horn.step(config.loop.step, this.inputState, this.boat, this.game.state === "playing");
+        // Mur de brume : le bateau ralentit et la lampe porte moins loin
+        const f = config.fogBanks;
+        this.fogBanks.step(this.boat.z);
+        this.boat.speedFactor = 1 - (1 - f.speedFactor) * this.fogBanks.density;
+        this.searchlight.rangeFactor = 1 - (1 - f.lampRange) * this.fogBanks.density;
         // Immobile jusqu'au premier input, arrêt net à la victoire comme à la défaite
         if (racing) this.boat.step(config.loop.step, this.inputState);
         else this.boat.stop();

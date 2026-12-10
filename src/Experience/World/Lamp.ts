@@ -146,6 +146,7 @@ export default class Lamp {
         // Avant le premier pas (écran titre, relance) : droit devant, à mi-portée
         const angle = searchlight.ready ? searchlight.lerpAngle(alpha) : heading;
         const distance = searchlight.ready ? searchlight.lerpDistance(alpha) : c.range * 0.5;
+        const range = searchlight.range; // raccourcie dans le mur de brume
         const maxRelative = c.maxAngleFromHeading * DEG;
         const current = Math.min(maxRelative, Math.max(-maxRelative, wrapAngle(angle - heading)));
 
@@ -161,6 +162,7 @@ export default class Lamp {
         const wobble = 0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1.3);
         this.power = base * (1 - c.flicker.amount * (1 - base) * wobble);
         this.light.intensity = c.intensity * this.power;
+        this.light.distance = range;
         this.beamMaterial.uniforms.uIntensity.value = c.beam.intensity * this.power;
         trawler.lensMaterial.color.copy(this.lensColor).multiplyScalar(0.08 + 0.92 * this.power);
 
@@ -171,9 +173,9 @@ export default class Lamp {
         trawler.lens.getWorldPosition(this.light.position);
 
         // Cône visible : même angle et même portée que la lumière, pointé vers la cible
-        const radius = Math.tan(coneRad) * c.range;
+        const radius = Math.tan(coneRad) * range;
         this.beam.position.copy(this.light.position);
-        this.beam.scale.set(radius, radius, c.range);
+        this.beam.scale.set(radius, radius, range);
         this.beam.lookAt(this.target.position);
 
         // Le faisceau creuse le brouillard (vu de dessus), d'autant moins qu'il faiblit
@@ -181,7 +183,7 @@ export default class Lamp {
         fog.uFogBeamPos.value.set(lampX, lampZ);
         fog.uFogBeamDir.value.set(Math.sin(angle), Math.cos(angle));
         fog.uFogBeamCos.value = Math.cos(coneRad);
-        fog.uFogBeamLength.value = c.range * config.atmosphere.beamClear.lengthFactor;
+        fog.uFogBeamLength.value = range * config.atmosphere.beamClear.lengthFactor;
         fog.uFogBeamPower.value = this.beam.visible ? this.power : 0;
     }
 }

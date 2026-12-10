@@ -148,6 +148,11 @@ body.debug .hud-hull {
     animation: hud-charge-low 0.8s ease-in-out infinite alternate;
 }
 
+.hud-horn.is-charging .hud-charge-fill {
+    opacity: 0.35;
+    transition: none;
+}
+
 @keyframes hud-charge-low {
     to {
         opacity: 0.35;

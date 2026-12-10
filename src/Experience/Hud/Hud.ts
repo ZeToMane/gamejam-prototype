@@ -13,6 +13,8 @@ export default class Hud {
     cells: HTMLSpanElement[] = [];
     charge!: HTMLDivElement;
     chargeFill!: HTMLDivElement;
+    horn!: HTMLDivElement;
+    hornFill!: HTMLDivElement;
     stats!: HTMLDivElement;
     distance!: HTMLSpanElement;
     timer!: HTMLSpanElement;
@@ -39,6 +41,7 @@ export default class Hud {
     shownBanner = -1;
     shownCharge = -1; // en pourcents
     shownLow = false;
+    shownHorn = -1; // recharge de la corne, en pourcents
     shownZone = -1;
     shownEntered = 0;
 
@@ -66,6 +69,10 @@ export default class Hud {
         this.create("div", "hud-label", this.hull).textContent = "Lampe";
         this.charge = this.create("div", "hud-charge", this.hull);
         this.chargeFill = this.create("div", "hud-charge-fill", this.charge);
+        // Recharge de la corne
+        this.create("div", "hud-label", this.hull).textContent = "Corne";
+        this.horn = this.create("div", "hud-charge hud-horn", this.hull);
+        this.hornFill = this.create("div", "hud-charge-fill", this.horn);
 
         this.stats = this.create("div", "hud-stats", this.root);
         this.distance = this.create("span", "hud-distance", this.stats);
@@ -97,20 +104,20 @@ export default class Hud {
         this.create("div", "hud-name", this.screen).textContent = "Le Phare";
 
         const roles = this.create("div", "hud-roles", this.screen);
-        this.setRole(roles, "Pilote", "Z / S", "accélérer, freiner", "Q / D", "barrer");
-        this.setRole(roles, "Éclaireur", "← →", "pivoter la lampe", "↑ / ↓", "loin et étroit, près et large");
-        this.setRole(roles, "Dynamo", "K ↔ L", "recharger la lampe", "Molette", "recharger aussi");
+        this.setRole(roles, "Pilote", ["Z / S", "accélérer, freiner", "Q / D", "barrer", "E", "corne : l'écho révèle les rochers"]);
+        this.setRole(roles, "Éclaireur", ["← →", "pivoter la lampe", "↑ / ↓", "loin et étroit, près et large"]);
+        this.setRole(roles, "Dynamo", ["K ↔ L", "recharger la lampe", "Molette", "recharger aussi"]);
 
         this.create("div", "hud-goal", this.screen).textContent =
             "Rejoignez le phare. La coque ne tient que quelques chocs.";
         this.create("div", "hud-start", this.screen).textContent = "Espace pour appareiller";
     }
 
-    setRole(parent: HTMLElement, name: string, keyA: string, actionA: string, keyB: string, actionB: string) {
+    // keys : touche, action, touche, action...
+    setRole(parent: HTMLElement, name: string, keys: string[]) {
         const role = this.create("div", "hud-role", parent);
         this.create("div", "hud-label", role).textContent = name;
-        this.setKey(role, keyA, actionA);
-        if (keyB) this.setKey(role, keyB, actionB);
+        for (let i = 0; i + 1 < keys.length; i += 2) this.setKey(role, keys[i], keys[i + 1]);
     }
 
     setKey(parent: HTMLElement, key: string, action: string) {
@@ -257,6 +264,14 @@ export default class Hud {
                 this.shownLow = low;
                 this.charge.classList.toggle("is-low", low);
             }
+        }
+
+        // Corne : la jauge se remplit pendant la recharge, pleine = prête
+        const horn = Math.round(this.experience.horn.readiness() * 100);
+        if (horn !== this.shownHorn) {
+            this.shownHorn = horn;
+            this.hornFill.style.transform = `scaleX(${(horn / 100).toFixed(2)})`;
+            this.horn.classList.toggle("is-charging", horn < 100);
         }
 
         // Zone : nom discret en haut, bandeau à l'entrée d'une nouvelle zone

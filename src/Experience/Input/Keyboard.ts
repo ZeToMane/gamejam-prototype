@@ -1,6 +1,6 @@
 import type InputState from "../Sim/InputState";
 
-// Pilote : ZQSD. Éclaireur : flèches (←→ pivot, ↑ loin et étroit, ↓ près et large).
+// Pilote : ZQSD, E pour la corne. Éclaireur : flèches (←→ pivot, ↑ loin et étroit, ↓ près et large).
 // Dynamo : K puis L en alternance, un tour de manivelle par changement de touche.
 // La touche C est réservée au recentrage de la manette.
 export default class Keyboard {
@@ -16,6 +16,7 @@ export default class Keyboard {
 
     private lastCrankKey = ""; // dernière touche de manivelle comptée ("k" ou "l")
     private cranks = 0; // tours depuis le dernier pas
+    private hornPressed = false; // E depuis le dernier pas
 
     // Demandes ponctuelles (Espace : relance même seed ou départ depuis le titre,
     // Entrée : départ depuis le titre, N : nouvelle seed, Échap : pause), lues et remises
@@ -49,6 +50,10 @@ export default class Keyboard {
             }
             if (key === "n") {
                 this.newSeedRequested = true;
+                return;
+            }
+            if (key === "e") {
+                this.hornPressed = true;
                 return;
             }
             if ((key === "k" || key === "l") && key !== this.lastCrankKey) {
@@ -101,5 +106,7 @@ export default class Keyboard {
         input.lampFocus = (this.lampFar ? 1 : 0) - (this.lampNear ? 1 : 0);
         input.crank = this.cranks;
         this.cranks = 0;
+        input.horn = this.hornPressed;
+        this.hornPressed = false;
     }
 }

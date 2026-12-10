@@ -31,6 +31,8 @@ export default class Searchlight {
     prevAngle = 0;
     prevDistance = 0;
     power = 1; // puissance (0 à 1), d'après la charge de la dynamo
+    rangeFactor = 1; // part de la portée (mur de brume), écrite avant chaque pas
+    range = config.lamp.range; // portée courante (m) : config.lamp.range × rangeFactor
 
     // Source de la visée
     mode: AimMode = "mouse";
@@ -55,6 +57,9 @@ export default class Searchlight {
         this.x = boat.x + Math.sin(heading) * forward;
         this.z = boat.z + Math.cos(heading) * forward;
         const maxRelative = c.maxAngleFromHeading * DEG;
+        const range = c.range * this.rangeFactor;
+        const minDistance = Math.min(c.minTargetDistance, range);
+        this.range = range;
 
         // Source de la visée : la dernière entrée utilisée l'emporte
         if (input.aimMoved) this.mode = "mouse";
@@ -62,7 +67,7 @@ export default class Searchlight {
             if (this.mode !== "keyboard") {
                 // On repart de la direction actuelle de la lampe
                 this.keyRelative = this.ready ? wrapAngle(this.angle - heading) : 0;
-                this.keyDistance = this.ready ? this.distance : c.range * 0.5;
+                this.keyDistance = this.ready ? this.distance : range * 0.5;
             }
             this.mode = "keyboard";
         }
@@ -74,7 +79,7 @@ export default class Searchlight {
             this.keyRelative += input.lampTurn * k.turnSpeed * DEG * dt;
             this.keyRelative = Math.min(maxRelative, Math.max(-maxRelative, this.keyRelative));
             this.keyDistance += input.lampFocus * k.focusSpeed * dt;
-            this.keyDistance = Math.min(c.range, Math.max(c.minTargetDistance, this.keyDistance));
+            this.keyDistance = Math.min(range, Math.max(minDistance, this.keyDistance));
             aimAngle = heading + this.keyRelative;
             aimDistance = this.keyDistance;
         } else {
@@ -87,7 +92,7 @@ export default class Searchlight {
         // Limites : angle par rapport au cap, puis distance
         const relative = Math.min(maxRelative, Math.max(-maxRelative, wrapAngle(aimAngle - heading)));
         aimAngle = heading + relative;
-        aimDistance = Math.min(c.range, Math.max(c.minTargetDistance, aimDistance));
+        aimDistance = Math.min(range, Math.max(minDistance, aimDistance));
         this.aimAngleFromHeading = relative / DEG;
         this.aimDistance = aimDistance;
 
@@ -126,7 +131,7 @@ export default class Searchlight {
         const dx = x - this.x;
         const dz = z - this.z;
         const d = Math.sqrt(dx * dx + dz * dz);
-        if (d > c.range + radius) return false;
+        if (d > this.range + radius) return false;
         if (d <= radius) return true;
         const off = Math.abs(wrapAngle(Math.atan2(dx, dz) - this.angle));
         return off < this.coneAngle * DEG + Math.asin(radius / d);
@@ -144,6 +149,8 @@ export default class Searchlight {
     reset() {
         this.ready = false;
         this.mode = "mouse";
+        this.rangeFactor = 1;
+        this.range = config.lamp.range;
         this.power = 1;
     }
 }

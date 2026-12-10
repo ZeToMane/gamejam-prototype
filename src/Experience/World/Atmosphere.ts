@@ -76,6 +76,7 @@ export default class Atmosphere {
 
     update() {
         this.noisyFog.update(this.experience.time.elapsed / 1000, this.experience.camera.instance);
+        this.noisyFog.updateWalls(this.experience.fogBanks);
     }
 
     setDebug() {
