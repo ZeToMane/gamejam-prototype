@@ -244,6 +244,7 @@ export default class Experience {
         this.alpha = 0;
         this.world.reset();
         this.camera.reset();
+        this.hud.reset();
     }
 
     // Garde la seed dans l'URL : recharger la page redonne le même niveau
@@ -280,17 +281,26 @@ export default class Experience {
         this.controller.update();
         this.controllerUI.update();
 
-        // Espace : relance avec la même seed, N : nouvelle seed
-        if (this.keyboard.newSeedRequested) this.restart(this.newSeed());
-        else if (this.keyboard.restartRequested) this.restart(this.seed);
-        this.keyboard.restartRequested = false;
-        this.keyboard.newSeedRequested = false;
+        // Titre : Espace ou Entrée pour partir. En jeu : Espace relance avec la même seed,
+        // N avec une nouvelle seed, Échap met en pause.
+        const keyboard = this.keyboard;
+        if (this.game.state === "title") {
+            if (keyboard.restartRequested || keyboard.confirmRequested) this.game.begin();
+        } else if (keyboard.newSeedRequested) this.restart(this.newSeed());
+        else if (keyboard.restartRequested) this.restart(this.seed);
+        else if (keyboard.pauseRequested) this.game.togglePause();
+        keyboard.restartRequested = false;
+        keyboard.confirmRequested = false;
+        keyboard.newSeedRequested = false;
+        keyboard.pauseRequested = false;
 
-        // Pas fixe : on injecte le temps écoulé, puis on consomme par pas de config.loop.step
+        // Pas fixe : on injecte le temps écoulé, puis on consomme par pas de config.loop.step.
+        // Simulation figée sur l'écran titre et en pause (le rendu continue).
         const { step, maxFrameTime, maxSteps } = config.loop;
-        this.accumulator += Math.min(this.time.delta / 1000, maxFrameTime);
+        const running = this.game.state !== "title" && !this.game.paused;
+        if (running) this.accumulator += Math.min(this.time.delta / 1000, maxFrameTime);
         let steps = 0;
-        while (this.accumulator >= step && steps < maxSteps) {
+        while (running && this.accumulator >= step && steps < maxSteps) {
             this.fixedUpdate();
             this.accumulator -= step;
             steps++;

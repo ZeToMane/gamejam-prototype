@@ -135,16 +135,22 @@ export default class Collision {
         boat.updateCircles();
     }
 
+    // Rochers : le bateau est sorti du rocher et rebondit ; un choc retire un point de coque
+    // (sauf pendant l'invincibilité, où les rochers repoussent quand même)
     private collideRocks(boat: Boat, game: Game) {
         const r = config.boat.hitboxRadius;
+        const c = config.hull;
+        let touched = false;
         for (let j = 0; j < this.rockCount; j++) {
             const rr = this.rockRadius(j);
             for (let i = 0; i < 3; i++) {
                 if (circleCircle(boat.circleX[i], boat.circleZ[i], r, this.rockX[j], this.rockZ[j], rr, this.contact)) {
-                    game.lose();
-                    return;
+                    boat.bounce(this.contact.nx, this.contact.nz, this.contact.depth, c.bounce);
+                    touched = true;
+                    break; // cercles recalculés : rocher suivant
                 }
             }
         }
+        if (touched && game.hit()) boat.slowDown(c.speedKept);
     }
 }

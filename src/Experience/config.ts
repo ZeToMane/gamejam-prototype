@@ -388,6 +388,22 @@ const config = {
         winGlow: 2.5, // multiplicateur du halo et des faisceaux du phare à la victoire
         winGlowDuration: 1.5, // montée de l'éclat (s)
     },
+    hull: {
+        points: 3, // points de vie de la coque
+        invincibility: 1.5, // après un choc, les rochers repoussent sans abîmer la coque (s)
+        blinkFrequency: 8, // clignotement du bateau pendant l'invincibilité (Hz)
+        bounce: 0.4, // part de la vitesse renvoyée par le rocher (0 à 1)
+        speedKept: 0.5, // part de la vitesse gardée après un choc
+        shakeDuration: 0.25, // petit tremblement de caméra au choc (s)
+        shakeAmplitude: 0.15, // m
+        flashDuration: 0.6, // voile rouge sur les bords de l'écran (s)
+        flashOpacity: 0.45,
+    },
+    hud: {
+        bannerFadeIn: 0.6, // bandeau de message (départ, zones) : apparition (s)
+        bannerHold: 2.2, // durée pleine (s)
+        bannerFadeOut: 1.2, // disparition (s)
+    },
     debug: {
         waveProbe: false, // petit cube posé sur l'eau à la hauteur calculée sur le CPU
         probeForward: 5, // position du cube par rapport au bateau (m)

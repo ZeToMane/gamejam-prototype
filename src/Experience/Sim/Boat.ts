@@ -90,6 +90,26 @@ export default class Boat {
         this.updateCircles();
     }
 
+    // Sort le bateau d'un obstacle (normale vers le bateau, profondeur en m) et renvoie
+    // la vitesse qui entre dans l'obstacle avec un rebond amorti (0 = aucun, 1 = parfait)
+    bounce(nx: number, nz: number, depth: number, restitution: number) {
+        this.x += nx * depth;
+        this.z += nz * depth;
+        const vn = this.vx * nx + this.vz * nz;
+        if (vn < 0) {
+            this.vx -= (1 + restitution) * vn * nx;
+            this.vz -= (1 + restitution) * vn * nz;
+        }
+        this.updateCircles();
+    }
+
+    // Choc : ne garde qu'une part de la vitesse (le gaz la fera remonter)
+    slowDown(kept: number) {
+        this.speed *= kept;
+        this.vx *= kept;
+        this.vz *= kept;
+    }
+
     updateCircles() {
         const spacing = config.boat.hitboxSpacing;
         const dx = Math.sin(this.heading) * spacing;

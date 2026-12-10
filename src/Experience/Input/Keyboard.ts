@@ -7,10 +7,13 @@ export default class Keyboard {
     private left = false;
     private right = false;
 
-    // Demandes ponctuelles (Espace : relance même seed, N : nouvelle seed), lues et remises
+    // Demandes ponctuelles (Espace : relance même seed ou départ depuis le titre,
+    // Entrée : départ depuis le titre, N : nouvelle seed, Échap : pause), lues et remises
     // à false par Experience une fois par frame
     restartRequested = false;
+    confirmRequested = false;
     newSeedRequested = false;
+    pauseRequested = false;
 
     constructor() {
         window.addEventListener("keydown", (e) => this.onKey(e, true));
@@ -23,6 +26,14 @@ export default class Keyboard {
             if (e.code === "Space") {
                 this.restartRequested = true;
                 e.preventDefault();
+                return;
+            }
+            if (e.code === "Enter" || e.code === "NumpadEnter") {
+                this.confirmRequested = true;
+                return;
+            }
+            if (e.code === "Escape") {
+                this.pauseRequested = true;
                 return;
             }
             if (e.key.toLowerCase() === "n") {

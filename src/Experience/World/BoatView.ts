@@ -149,6 +149,11 @@ export default class BoatView {
 
         this.group.position.set(x, this.floatY - c.float.draft, z);
         this.group.rotation.set(this.floatPitch, heading, this.roll + this.floatRoll);
+
+        // Invincibilité après un choc : le modèle clignote (les lumières restent, pas de recompilation)
+        const invincible = this.experience.game.invincible;
+        this.trawler.model.visible =
+            invincible <= 0 || Math.sin(invincible * config.hull.blinkFrequency * Math.PI * 2) >= 0;
     }
 
     reset() {

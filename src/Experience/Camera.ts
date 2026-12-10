@@ -93,16 +93,18 @@ export default class Camera {
         this.shake();
     }
 
-    // Défaite : tremblement court qui s'amortit (somme de sinus, sans aléatoire)
+    // Choc et défaite : tremblement court qui s'amortit (somme de sinus, sans aléatoire)
     shake() {
         const { game, alpha } = this.experience;
-        const c = config.game;
-        if (game.state !== "lost") return;
-        const t = game.stateTime + alpha * config.loop.step;
-        if (t >= c.shakeDuration) return;
+        const lost = game.state === "lost";
+        const duration = lost ? config.game.shakeDuration : config.hull.shakeDuration;
+        const amplitude = lost ? config.game.shakeAmplitude : config.hull.shakeAmplitude;
+        const t = (lost ? game.stateTime : game.hitTime) + alpha * config.loop.step;
+        if (t >= duration) return;
 
-        const fade = 1 - t / c.shakeDuration;
-        const a = c.shakeAmplitude * fade * fade;
+        const c = config.game;
+        const fade = 1 - t / duration;
+        const a = amplitude * fade * fade;
         const w = c.shakeFrequency * Math.PI * 2 * t;
         this.instance.position.x += a * Math.sin(w);
         this.instance.position.y += a * 0.6 * Math.sin(w * 1.7 + 1.3);
