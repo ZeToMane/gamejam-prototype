@@ -166,7 +166,7 @@ Quand je demande un commit, utilise les **Conventional Commits**, en anglais, à
 - **Scopes :** `logic` (`Sim/`), `render` (`World/`, `Camera`, `Renderer`), `input` (`Input/`), `debug` (`Debug/`), `hud` (`Hud/`), `config` (`config.ts`), `deps`, `docs` (`CLAUDE.md`). Pour un commit qui touche plusieurs zones, choisir le scope principal ou l'omettre.
 - Exemples : `feat(logic): add fixed-timestep loop`, `feat(debug): add lil-gui and stats panel`, `chore(deps): add lil-gui and stats.js`.
 - Un commit par étape validée, sauf si je demande autrement. Corps du message facultatif (liste courte de ce qui change).
-- Termine le message avec la ligne de co-auteur demandée par l'environnement.
+- **Pas de ligne de co-auteur** (`Co-Authored-By`) dans les messages de commit.
 
 ---
 
@@ -354,6 +354,7 @@ Mettre à jour après chaque étape validée (une ligne : ce qui a été fait ou
 - Difficulté : mer dense (26 rochers / chunk), couloir de 3 m, bateau plus rapide. Asserts `#debug` sur 300 seeds : aucun rocher dans un couloir ni sur une sortie, pool suffisant sur la fenêtre de chunks chargés.
 - Phare : lumière au pied côté arrivée + petite lanterne sans brouillard ; les deux faisceaux sont de vrais projecteurs (cône visible + `SpotLight` alignés) penchés vers la mer, la tache de lumière tourne autour du phare (`config.lighthouse.base` / `sweep`).
 - Caméra : distance 18 m, regard devant 30 m (le phare est dans le champ dès le départ). Sonde de vague (cube vert) cachée par défaut.
+- Export de la config pour les designers (`Debug/Debug.ts`, dossier lil-gui « Config », `#debug` seulement) : copier / télécharger `config.json`, importer un fichier (recharge la page), revenir à `config.ts`. Les réglages modifiés sont sauvegardés dans le `localStorage` et réappliqués au démarrage, avant la construction du jeu ; l'import ignore les clés inconnues ou de mauvais type. Les valeurs retenues sont reportées à la main dans `config.ts` (garder les commentaires).
 
 ---
 
