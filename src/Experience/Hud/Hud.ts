@@ -18,6 +18,9 @@ export default class Hud {
     timer!: HTMLSpanElement;
     hint!: HTMLDivElement;
     banner!: HTMLDivElement;
+    bannerTitle!: HTMLDivElement;
+    bannerDetail!: HTMLDivElement;
+    zone!: HTMLDivElement;
     message!: HTMLDivElement;
     title!: HTMLDivElement;
     subtitle!: HTMLDivElement;
@@ -36,6 +39,8 @@ export default class Hud {
     shownBanner = -1;
     shownCharge = -1; // en pourcents
     shownLow = false;
+    shownZone = -1;
+    shownEntered = 0;
 
     bannerTime = Infinity; // temps depuis l'apparition du bandeau (s)
 
@@ -69,6 +74,9 @@ export default class Hud {
         this.hint = this.create("div", "hud-hint", this.root);
         this.hint.textContent = "Pilote : Z pour avancer";
         this.banner = this.create("div", "hud-banner", this.root);
+        this.bannerTitle = this.create("div", "hud-banner-title", this.banner);
+        this.bannerDetail = this.create("div", "hud-banner-detail", this.banner);
+        this.zone = this.create("div", "hud-zone", this.root);
 
         this.message = this.create("div", "hud-message", this.root);
         this.title = this.create("div", "hud-title", this.message);
@@ -166,16 +174,19 @@ export default class Hud {
         banner.add({ test: () => this.showBanner("Message de zone") }, "test").name("bandeau : tester");
     }
 
-    // Bandeau central qui apparaît puis s'efface (départ, plus tard les zones)
-    showBanner(text: string) {
-        this.banner.textContent = text;
+    // Bandeau central qui apparaît puis s'efface (départ, entrée dans une zone)
+    showBanner(text: string, detail = "") {
+        this.bannerTitle.textContent = text;
+        this.bannerDetail.textContent = detail;
         this.bannerTime = 0;
     }
 
-    // Relance de partie : nouveau départ
+    // Relance de partie : nouveau départ, avec la zone de départ
     reset() {
+        const zones = this.experience.zones;
         this.setCells();
-        this.showBanner("Cap sur le phare");
+        this.shownEntered = zones.entered;
+        this.showBanner("Cap sur le phare", config.zones[zones.current].message);
     }
 
     // Temps en m:ss.d
@@ -246,6 +257,18 @@ export default class Hud {
                 this.shownLow = low;
                 this.charge.classList.toggle("is-low", low);
             }
+        }
+
+        // Zone : nom discret en haut, bandeau à l'entrée d'une nouvelle zone
+        const zones = this.experience.zones;
+        if (zones.current !== this.shownZone) {
+            this.shownZone = zones.current;
+            this.zone.textContent = config.zones[zones.current].name;
+        }
+        if (zones.entered !== this.shownEntered) {
+            this.shownEntered = zones.entered;
+            const zone = config.zones[zones.current];
+            this.showBanner(zone.name, zone.message);
         }
 
         this.updateBanner(game.paused);

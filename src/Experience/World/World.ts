@@ -10,6 +10,7 @@ import Lamp from "./Lamp";
 import Lighthouse from "./Lighthouse";
 import Sky from "./Sky";
 import MistVeils from "./MistVeils";
+import TentaclesView from "./TentaclesView";
 import DebugOverlay from "../Debug/DebugOverlay";
 
 export default class World {
@@ -26,6 +27,7 @@ export default class World {
     lighthouse!: Lighthouse;
     sky!: Sky;
     mistVeils!: MistVeils;
+    tentaclesView!: TentaclesView;
     debugOverlay?: DebugOverlay;
 
     constructor() {
@@ -40,6 +42,7 @@ export default class World {
         this.boatView = new BoatView(this.waves);
         this.rocksView = new RocksView(this.waves);
         this.cliffs = new Cliffs(this.waves, this.rocksView);
+        this.tentaclesView = new TentaclesView(this.waves);
         this.lamp = new Lamp(this.boatView, this.atmosphere.noisyFog);
         this.lighthouse = new Lighthouse();
         this.mistVeils = new MistVeils();
@@ -62,7 +65,6 @@ export default class World {
     // Relance de partie : les vues repartent sans lissage
     reset() {
         this.boatView.reset();
-        this.lamp.reset();
     }
 
     update() {
@@ -71,6 +73,7 @@ export default class World {
         this.water.update();
         this.boatView.update();
         this.rocksView.update();
+        this.tentaclesView.update();
         this.lamp.update(); // après boatView : lit la flottaison
         this.lighthouse.update();
         this.mistVeils.update();

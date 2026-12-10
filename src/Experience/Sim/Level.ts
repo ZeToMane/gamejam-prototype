@@ -1,5 +1,6 @@
 import config from "../config";
 import Rng, { deriveSeed } from "./Rng";
+import Zones from "./Zones";
 
 const MAX_ROCKS_PER_CHUNK = 96; // taille des tampons de sortie
 const ROCK_SEED_OFFSET = 1000; // sépare les seeds des rochers de celles du chemin
@@ -331,10 +332,12 @@ export default class Level {
 
         const { chunkLength, width, corridorWidth, startClearLength } = config.level;
         const { minSize, maxSize, perChunk, maxAttempts, minGap } = config.rocks;
-        const wanted = Math.min(perChunk, MAX_ROCKS_PER_CHUNK);
         const half = width / 2;
         const z0 = chunk * chunkLength;
         const z1 = z0 + chunkLength;
+        // Densité propre à la zone du milieu du chunk
+        const factor = config.zones[Zones.indexAt(z0 + chunkLength / 2)].rocksFactor;
+        const wanted = Math.min(Math.round(perChunk * factor), MAX_ROCKS_PER_CHUNK);
         const zMin = chunk === 0 ? Math.max(z0, startClearLength) : z0;
 
         const randomEnd = Math.min(MAX_ROCKS_PER_CHUNK, count + wanted);

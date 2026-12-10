@@ -43,6 +43,76 @@ const config = {
             exitMinLength: 15, // m
         },
     },
+    // 4 zones à la suite le long du niveau. start : début de la zone (m, en z).
+    // rocksFactor : multiplie rocks.perChunk dans les chunks dont le milieu est dans la zone.
+    zones: [
+        {
+            name: "Les Écueils",
+            message: "Des rochers affleurent. Éclairez la route.",
+            start: 0,
+            rocksFactor: 1,
+        },
+        {
+            name: "Les Profondeurs",
+            message: "Quelque chose remue sous la coque… Gardez les tentacules dans la lumière.",
+            start: 175,
+            rocksFactor: 0.35,
+        },
+        {
+            name: "Le Mur de brume",
+            message: "La brume s'épaissit.",
+            start: 350,
+            rocksFactor: 1,
+        },
+        {
+            name: "La Houle",
+            message: "La mer se creuse.",
+            start: 525,
+            rocksFactor: 1,
+        },
+    ],
+    // Tentacules (Sim/Tentacles, World/TentaclesView) : dorment sous l'eau dans leur zone, se
+    // dressent et approchent quand le bateau passe, fuient s'ils restent dans la lumière.
+    tentacles: {
+        zone: 1, // index de la zone où ils apparaissent
+        count: 7, // par partie (au plus max)
+        max: 16, // taille du pool
+        edgeMargin: 5, // distance aux murs à l'apparition (m)
+        jitter: 0.6, // variation de leur espacement en z (part de l'espacement)
+        triggerDistance: 30, // le bateau passe à moins de cette distance : il se réveille (m)
+        riseSpeed: 0.7, // sortie de l'eau (1/s, 1 = sorti)
+        approachSpeed: 3.5, // vitesse vers le bateau (m/s)
+        reach: 1.8, // rayon de la hitbox une fois sorti (m)
+        hitRise: 0.5, // dangereux au-delà de cette part de sortie
+        litRadius: 1.5, // rayon du cercle testé dans le faisceau (m)
+        litTime: 0.9, // temps cumulé dans la lumière avant qu'il fuie (s)
+        litDecay: 0.4, // perte de ce temps hors du faisceau (s par s)
+        sinkSpeed: 1.2, // replonge (1/s)
+        fleeSpeed: 4, // recul en fuyant (m/s)
+        giveUpDistance: 25, // le bateau est passé de plus de cette distance : il replonge (m)
+        speedKept: 0.3, // part de la vitesse gardée après une attaque
+        // Affichage : bras en chapelets de sphères, anneau d'eau qui frémit à l'approche
+        view: {
+            arms: 3,
+            segments: 18, // sphères par bras
+            length: 6, // longueur d'un bras (m)
+            spread: 45, // écart entre deux bras (°)
+            thickness: 0.55, // rayon à la base (m)
+            tip: 0.08, // rayon au bout (m)
+            sway: 3, // ondulation (rad/s)
+            swayFlee: 9, // ondulation en fuyant (rad/s)
+            swayAmount: 0.35, // amplitude de l'ondulation (rad)
+            sink: 0.4, // base sous la surface (m)
+            color: "#2b2b2b",
+            roughness: 0.35,
+            metalness: 0.2,
+            rippleColor: "#9a9a9a", // anneau additif sans brouillard : visible dans le noir
+            rippleIntensity: 0.35,
+            rippleSpeed: 0.8, // anneaux par seconde
+            rippleMin: 1.5, // rayon (m)
+            rippleMax: 7,
+        },
+    },
     boat: {
         maxSpeedForward: 9,
         cruiseSpeed: 5, // vitesse au repos, sans toucher aux gaz (m/s)
@@ -205,6 +275,7 @@ const config = {
         decay: 1, // atténuation avec la distance (2 = physique, plus sombre au loin)
         turnRate: 120, // vitesse de rotation max de la lampe (°/s)
         distanceResponse: 6, // rapidité du suivi de la distance visée (1/s)
+        litMinPower: 0.25, // en dessous de cette puissance, la lampe n'éclaire plus assez (tentacules)
         // Visée au clavier (flèches de l'éclaireur) : ←→ pivot, ↑ loin et étroit, ↓ près et large
         keyboard: {
             turnSpeed: 110, // rotation de la visée (°/s)

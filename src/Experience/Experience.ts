@@ -21,6 +21,9 @@ import Dynamo from "./Sim/Dynamo";
 import Collision from "./Sim/Collision";
 import Level from "./Sim/Level";
 import Chunks from "./Sim/Chunks";
+import Searchlight from "./Sim/Searchlight";
+import Zones from "./Sim/Zones";
+import Tentacles from "./Sim/Tentacles";
 import Hud from "./Hud/Hud";
 
 export default class Experience {
@@ -47,6 +50,9 @@ export default class Experience {
     collision!: Collision;
     level!: Level;
     chunks!: Chunks;
+    searchlight!: Searchlight;
+    zones!: Zones;
+    tentacles!: Tentacles;
     hud!: Hud;
 
     seed!: number;
@@ -83,6 +89,11 @@ export default class Experience {
         this.level = new Level(this.seed);
         this.chunks = new Chunks(this.level, this.collision);
         this.chunks.update(this.boat.z);
+        this.searchlight = new Searchlight();
+        this.zones = new Zones();
+        this.zones.reset(this.boat.z);
+        this.tentacles = new Tentacles();
+        this.tentacles.generate(this.seed);
         if (this.debug.active) this.checkLevel();
         this.setDebug();
 
@@ -237,12 +248,22 @@ export default class Experience {
         level.add(config.level, "chunksBehind", 0, 3, 1).name("chunks derrière");
         level.add(config.level, "chunksAhead", 1, 5, 1).name("chunks devant");
         level.add({ regenerate: () => this.regenerateLevel() }, "regenerate").name("régénérer le niveau");
+
+        const zones = this.debug.gui.addFolder("Zones").close();
+        zones.add(this.zones, "current").name("zone actuelle").listen().disable();
+        for (const zone of config.zones) {
+            const sub = zones.addFolder(zone.name).close();
+            sub.add(zone, "start", 0, config.level.length, 5).name("début (m)");
+            sub.add(zone, "rocksFactor", 0, 1.5, 0.05).name("densité de rochers");
+        }
+        zones.add({ regenerate: () => this.regenerateLevel() }, "regenerate").name("régénérer le niveau");
     }
 
     // Applique les réglages du niveau (couloir, densité...) : nouveau chemin, chunks rechargés
     regenerateLevel() {
         this.level.generate(this.seed);
         this.chunks.reload(this.boat.z);
+        this.tentacles.generate(this.seed);
     }
 
     // Relance instantanée : pools réinitialisés, rien n'est recréé
@@ -256,6 +277,9 @@ export default class Experience {
         this.game.reset();
         this.dynamo.reset();
         this.chunks.reload(this.boat.z);
+        this.searchlight.reset();
+        this.zones.reset(this.boat.z);
+        this.tentacles.generate(this.seed);
         this.accumulator = 0;
         this.alpha = 0;
         this.world.reset();
@@ -292,6 +316,9 @@ export default class Experience {
         else this.boat.stop();
         this.chunks.update(this.boat.z);
         this.collision.step(this.boat, this.game, this.level);
+        this.searchlight.step(config.loop.step, this.inputState, this.boat, this.dynamo);
+        this.zones.step(this.boat.z);
+        if (racing) this.tentacles.step(config.loop.step, this.boat, this.game, this.searchlight);
         this.stepCount++;
     }
 
