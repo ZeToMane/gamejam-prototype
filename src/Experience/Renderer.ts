@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Experience from "./Experience";
+import config from "./config";
 
 export default class Renderer {
     experience: Experience;
@@ -24,9 +25,12 @@ export default class Renderer {
             canvas: this.canvas,
             antialias: true,
         });
-        this.instance.setClearColor("#111111");
+        this.instance.setClearColor(config.atmosphere.color); // tenu à jour par World/Atmosphere
         this.instance.setSize(this.sizes.width, this.sizes.height);
         this.instance.setPixelRatio(this.sizes.pixelRatio);
+        // Seule la lampe du bateau projette des ombres, et seulement si le réglage est actif
+        this.instance.shadowMap.enabled = config.lamp.shadows;
+        this.instance.shadowMap.type = THREE.PCFShadowMap;
     }
 
     resize() {

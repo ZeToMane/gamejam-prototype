@@ -1,56 +1,59 @@
 import * as THREE from "three";
 import Experience from "../Experience";
+import Atmosphere from "./Atmosphere";
+import Waves from "./Waves";
+import Water from "./Water";
+import BoatView from "./BoatView";
+import RocksView from "./RocksView";
+import Lamp from "./Lamp";
+import Lighthouse from "./Lighthouse";
+import DebugOverlay from "../Debug/DebugOverlay";
 
 export default class World {
     experience: Experience;
     scene: THREE.Scene;
     resources: Experience["resources"];
-    time: Experience["time"];
-    controller: Experience["controller"];
-    cube!: THREE.Mesh;
+    atmosphere!: Atmosphere;
+    waves!: Waves;
+    water!: Water;
+    boatView!: BoatView;
+    rocksView!: RocksView;
+    lamp!: Lamp;
+    lighthouse!: Lighthouse;
+    debugOverlay?: DebugOverlay;
 
     constructor() {
         this.experience = Experience.instance;
         this.scene = this.experience.scene;
         this.resources = this.experience.resources;
-        this.time = this.experience.time;
-        this.controller = this.experience.controller;
 
-        this.setLights();
-        this.setCube();
+        this.atmosphere = new Atmosphere();
+        this.waves = new Waves();
+        this.water = new Water(this.waves);
+        this.boatView = new BoatView(this.waves);
+        this.rocksView = new RocksView();
+        this.lamp = new Lamp(this.boatView);
+        this.lighthouse = new Lighthouse();
+        if (this.experience.debug.active) this.debugOverlay = new DebugOverlay();
 
         this.resources.on("ready", () => {
             // Everything in sources.ts is loaded: build the level here
         });
     }
 
-    setLights() {
-        this.scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-
-        const sun = new THREE.DirectionalLight(0xffffff, 2);
-        sun.position.set(3, 4, 5);
-        this.scene.add(sun);
-    }
-
-    setCube() {
-        this.cube = new THREE.Mesh(
-            new THREE.BoxGeometry(1, 1, 1),
-            new THREE.MeshStandardMaterial({ color: "#ff6b3d" }),
-        );
-        this.scene.add(this.cube);
+    // Relance de partie : les vues repartent sans lissage
+    reset() {
+        this.boatView.reset();
+        this.lamp.reset();
     }
 
     update() {
-        // Controller plugged in: the cube mirrors it. Otherwise idle spin.
-        if (this.controller.isConnected) {
-            this.cube.quaternion.copy(this.controller.orientation);
-            this.cube.scale.setScalar(1 + this.controller.dynamo.moveAmount * 0.5);
-            return;
-        }
-
-        const dt = this.time.delta / 1000;
-        this.cube.scale.setScalar(1);
-        this.cube.rotation.x += dt * 0.6;
-        this.cube.rotation.y += dt * 0.9;
+        this.waves.update();
+        this.water.update();
+        this.boatView.update();
+        this.rocksView.update();
+        this.lamp.update(); // après boatView : lit la flottaison
+        this.lighthouse.update();
+        this.debugOverlay?.update();
     }
 }
