@@ -105,7 +105,12 @@ export default class Hud {
     setScreen() {
         this.screen = this.create("div", "hud-screen", this.root);
         this.create("div", "hud-kicker", this.screen).textContent = "Une nuit en mer, à deux";
-        this.create("div", "hud-name", this.screen).textContent = "Le Phare";
+        const name = this.create("div", "hud-name", this.screen);
+        const logo = document.createElement("img");
+        logo.className = "hud-logo";
+        logo.src = "/assets/logo.webp";
+        logo.alt = "Le Dernier Passage";
+        name.appendChild(logo);
 
         const roles = this.create("div", "hud-roles", this.screen);
         this.setRole(roles, "Pilote", ["Z / S", "accélérer, freiner", "Q / D", "barrer", "E", "corne : l'écho révèle les rochers"]);

@@ -488,6 +488,17 @@ const config = {
             decay: 1,
             penumbra: 0.4,
         },
+        // Extinctions périodiques : toute la lumière du phare (lanterne, halo, faisceaux, lumières,
+        // lueur du ciel) s'éteint pendant duration secondes, toutes les period secondes.
+        // Purement visuel, sur l'horloge de la page comme la rotation.
+        blackout: {
+            enabled: true,
+            period: 18, // s, cycle complet (allumé + éteint)
+            duration: 4, // s, temps éteint (fondus compris)
+            fadeOut: 0.6, // s, extinction
+            fadeIn: 0.3, // s, rallumage
+            ember: 0.05, // part de couleur gardée par la lanterne éteinte
+        },
     },
     // Dôme de ciel (World/Sky), centré sur la caméra
     sky: {
@@ -562,7 +573,7 @@ const config = {
         winGlowDuration: 1.5, // montée de l'éclat (s)
     },
     hull: {
-        points: 3, // points de vie de la coque
+        points: 5, // points de vie de la coque
         invincibility: 1.5, // après un choc, les rochers repoussent sans abîmer la coque (s)
         blinkFrequency: 8, // clignotement du bateau pendant l'invincibilité (Hz)
         bounce: 0.4, // part de la vitesse renvoyée par le rocher (0 à 1)

@@ -48,8 +48,8 @@ body:not(.debug) .controller-toolbar {
     --hud-ink: #d8d8d4;
     --hud-dim: rgba(216, 216, 212, 0.45);
     --hud-red: #ff3020; /* le seul rouge de l'interface, comme le phare */
-    --hud-serif: "Cormorant Garamond", Georgia, serif;
-    --hud-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --hud-serif: "IM Fell English", Georgia, serif; /* gravure de vieille carte marine */
+    --hud-mono: "Special Elite", "Courier New", monospace; /* machine à écrire du journal de bord */
 
     position: fixed;
     inset: 0;
@@ -201,7 +201,7 @@ body.debug .hud-hull {
     left: 50%;
     transform: translateX(-50%);
     color: var(--hud-dim);
-    font: italic 300 18px var(--hud-serif);
+    font: italic 400 18px var(--hud-serif);
     letter-spacing: 0.12em;
     white-space: nowrap;
     transition: opacity 0.6s;
@@ -218,7 +218,7 @@ body.debug .hud-hull {
     left: 0;
     right: 0;
     text-align: center;
-    font: italic 300 34px var(--hud-serif);
+    font: italic 400 34px var(--hud-serif);
     letter-spacing: 0.08em;
     opacity: 0;
     padding: 0 16px;
@@ -247,7 +247,7 @@ body.debug .hud-hull {
 }
 
 .hud-title {
-    font: 300 52px var(--hud-serif);
+    font: 400 52px var(--hud-serif);
     letter-spacing: 0.08em;
 }
 
@@ -300,14 +300,19 @@ body.debug .hud-hull {
 }
 
 .hud-kicker {
-    font: italic 300 20px var(--hud-serif);
+    font: italic 400 20px var(--hud-serif);
     color: var(--hud-dim);
     letter-spacing: 0.1em;
 }
 
 .hud-name {
-    font: 300 clamp(56px, 12vw, 120px) / 1 var(--hud-serif);
-    letter-spacing: 0.12em;
+    line-height: 0;
+}
+
+.hud-logo {
+    width: min(560px, 70vw);
+    height: auto;
+    filter: drop-shadow(0 0 24px rgba(0, 0, 0, 0.6));
 }
 
 .hud-name::after {
@@ -315,7 +320,7 @@ body.debug .hud-hull {
     display: block;
     width: 8px;
     height: 8px;
-    margin: 18px auto 0;
+    margin: 4px auto 0;
     border-radius: 50%;
     background: var(--hud-red);
     box-shadow: 0 0 18px 4px var(--hud-red);
@@ -374,7 +379,7 @@ body.debug .hud-hull {
 
 .hud-goal {
     margin-top: 18px;
-    font: italic 300 18px var(--hud-serif);
+    font: italic 400 18px var(--hud-serif);
     color: var(--hud-dim);
 }
 
