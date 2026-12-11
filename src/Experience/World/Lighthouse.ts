@@ -24,6 +24,8 @@ export default class Lighthouse {
     halo!: THREE.Sprite;
     haloMaterial!: THREE.SpriteMaterial;
     haloColor = new THREE.Color();
+    lanternColor = new THREE.Color();
+    baseColor = new THREE.Color();
     pivot!: THREE.Group;
     beamMaterial!: BeamMaterial;
     beams: THREE.Mesh[] = [];
@@ -35,6 +37,7 @@ export default class Lighthouse {
 
     levelVersion = -1;
     flash = 0; // lecture debug
+    power = 1; // 0 = éteint (blackout), 1 = allumé ; lu par le ciel
 
     constructor() {
         this.experience = Experience.instance;
@@ -154,7 +157,7 @@ export default class Lighthouse {
         const lanternY = c.towerHeight + c.lanternHeight / 2;
         this.lantern.position.y = lanternY;
         this.lantern.scale.set(c.lanternRadius, c.lanternHeight, c.lanternRadius);
-        this.lanternMaterial.color.set(c.lanternColor);
+        this.lanternColor.set(c.lanternColor);
 
         this.halo.position.y = lanternY;
         this.haloColor.set(c.halo.color);
@@ -173,7 +176,7 @@ export default class Lighthouse {
         this.baseLight.distance = b.distance;
         this.baseLight.decay = b.decay;
         this.baseLight.position.set(0, b.height, -(c.towerRadius + b.offset));
-        this.baseLampMaterial.color.set(b.color);
+        this.baseColor.set(b.color);
         this.baseLamp.position.copy(this.baseLight.position);
         this.baseLamp.scale.setScalar(b.lampSize / 0.5);
 
@@ -204,6 +207,7 @@ export default class Lighthouse {
         const rebuild = () => this.rebuildTower();
         const folder = debug.gui.addFolder("Phare");
         folder.add(this, "flash").name("flash").listen().disable();
+        folder.add(this, "power").name("allumé").listen().disable();
         folder.add(c, "turnPeriod", 1, 30, 0.5).name("période (s / tour)");
         folder.add(c, "towerRadius", 1, 10, 0.1).name("rayon tour").onChange(rebuild);
         folder.add(c, "towerHeight", 5, 60, 0.5).name("hauteur tour").onChange(rebuild);
@@ -242,6 +246,14 @@ export default class Lighthouse {
         base.add(c.base, "height", 0, 20, 0.1).name("hauteur").onChange(apply);
         base.add(c.base, "offset", 0, 10, 0.1).name("écart au mur").onChange(apply);
         base.add(c.base, "lampSize", 0, 2, 0.05).name("taille lanterne").onChange(apply);
+
+        const blackout = folder.addFolder("Extinctions");
+        blackout.add(c.blackout, "enabled").name("actives");
+        blackout.add(c.blackout, "period", 2, 60, 0.5).name("période (s)");
+        blackout.add(c.blackout, "duration", 0.5, 20, 0.1).name("durée éteint (s)");
+        blackout.add(c.blackout, "fadeOut", 0, 3, 0.05).name("extinction (s)");
+        blackout.add(c.blackout, "fadeIn", 0, 3, 0.05).name("rallumage (s)");
+        blackout.add(c.blackout, "ember", 0, 1, 0.01).name("lanterne éteinte");
 
         const sweep = folder.addFolder("Lumière des projecteurs");
         sweep.addColor(c.sweep, "color").name("couleur").onChange(apply);
@@ -287,17 +299,39 @@ export default class Lighthouse {
         }
         this.flash = flash;
 
-        // Victoire : halo et faisceaux montent en éclat
+        // Victoire : halo et faisceaux montent en éclat, et le phare reste allumé
         const game = this.experience.game;
         const g = config.game;
-        const glow = game.state === "won" ? 1 + (g.winGlow - 1) * Math.min(1, game.stateTime / g.winGlowDuration) : 1;
+        const won = game.state === "won";
+        this.power = won ? 1 : this.blackoutPower(time.elapsed / 1000);
+        const glow = (won ? 1 + (g.winGlow - 1) * Math.min(1, game.stateTime / g.winGlowDuration) : 1) * this.power;
         this.beamMaterial.uniforms.uIntensity.value = c.beam.intensity * glow;
         this.sweepLights[0].intensity = c.sweep.intensity * glow;
         this.sweepLights[1].intensity = c.sweep.intensity * glow;
+        this.baseLight.intensity = c.base.intensity * this.power;
+        const lit = c.blackout.ember + (1 - c.blackout.ember) * this.power;
+        this.lanternMaterial.color.copy(this.lanternColor).multiplyScalar(lit);
+        this.baseLampMaterial.color.copy(this.baseColor).multiplyScalar(lit);
 
         this.haloMaterial.color
             .copy(this.haloColor)
             .multiplyScalar((c.halo.intensity + flash * c.halo.flashIntensity) * glow);
         this.halo.scale.setScalar(c.halo.size * (1 + flash * c.halo.flashSize));
+    }
+
+    // Puissance de la lumière à l'instant t (s) : 1 allumé, 0 éteint, fondus aux bords.
+    // L'extinction occupe la fin de chaque période.
+    blackoutPower(t: number) {
+        const b = config.lighthouse.blackout;
+        if (!b.enabled || b.period <= 0) return 1;
+        const duration = Math.min(b.duration, b.period);
+        const off = (t % b.period) - (b.period - duration); // temps depuis le début de l'extinction
+        if (off < 0) return 1;
+        const fadeOut = Math.min(b.fadeOut, duration);
+        if (off < fadeOut) return 1 - off / fadeOut;
+        const back = duration - off; // temps avant la fin de l'extinction
+        const fadeIn = Math.min(b.fadeIn, duration - fadeOut);
+        if (back < fadeIn) return 1 - back / fadeIn;
+        return 0;
     }
 }

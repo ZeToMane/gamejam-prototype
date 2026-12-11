@@ -130,6 +130,11 @@ export default class Sky {
         folder.add(c, "glowHeight", -50, 100, 1).name("lueur : hauteur (m)");
     }
 
+    // Lueur du phare : suit ses extinctions (power de 0 à 1)
+    setGlow(power: number) {
+        this.uniforms.uGlowStrength.value = config.sky.glowStrength * power;
+    }
+
     // Éclair (World/Lightning)
     setFlash(flash: number) {
         const c = config.storm.lightning;

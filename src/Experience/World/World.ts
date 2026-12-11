@@ -86,6 +86,7 @@ export default class World {
         this.tentaclesView.update();
         this.lamp.update(); // après boatView : lit la flottaison
         this.lighthouse.update();
+        this.sky.setGlow(this.lighthouse.power);
         this.mistVeils.update();
         this.rain.update(); // après lamp : lit le faisceau
         this.sky.update();
