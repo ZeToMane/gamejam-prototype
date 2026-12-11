@@ -562,7 +562,7 @@ const config = {
         winGlowDuration: 1.5, // montée de l'éclat (s)
     },
     hull: {
-        points: 3, // points de vie de la coque
+        points: 5, // points de vie de la coque
         invincibility: 1.5, // après un choc, les rochers repoussent sans abîmer la coque (s)
         blinkFrequency: 8, // clignotement du bateau pendant l'invincibilité (Hz)
         bounce: 0.4, // part de la vitesse renvoyée par le rocher (0 à 1)
