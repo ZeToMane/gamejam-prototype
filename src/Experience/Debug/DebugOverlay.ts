@@ -1,18 +1,19 @@
 import * as THREE from "three";
 import Experience from "../Experience";
 import config from "../config";
+import { TentacleState } from "../Sim/Tentacles";
 
 const SEGMENTS = 24;
 const DEAD_END_SEGMENTS = 10; // segments pour tracer l'axe d'un cul-de-sac (+ 1 pour sa sortie)
 const BRANCH_SEGMENTS = 20; // segments pour tracer une route secondaire (axe + 2 bords)
 
-// Touche H : dessine les cercles de collision (bateau, rochers, phare) et les murs.
+// Touche H : dessine les cercles de collision (bateau, rochers, phare, tentacules) et les murs.
 export default class DebugOverlay {
     experience: Experience;
     scene: THREE.Scene;
     lines!: THREE.LineSegments;
     positions!: Float32Array;
-    maxCircles = 3 + config.rocks.maxActive + 1; // bateau, rochers, phare
+    maxCircles = 3 + config.rocks.maxActive + 1 + config.tentacles.max; // bateau, rochers, phare, tentacules
     pathLines!: THREE.LineSegments;
     pathPositions!: Float32Array;
     probe!: THREE.Mesh;
@@ -221,6 +222,14 @@ export default class DebugOverlay {
             this.addCircle(collision.rockX[j], collision.rockZ[j], collision.rockRadius(j));
         }
         this.addCircle(level.endX, level.endZ, collision.lighthouseRadius());
+        // Tentacules : portée pour ceux qui ne sont pas partis, petit cercle pour ceux qui dorment
+        const { tentacles } = this.experience;
+        for (let i = 0; i < tentacles.count; i++) {
+            const state = tentacles.state[i];
+            if (state === TentacleState.gone) continue;
+            const r = state === TentacleState.dormant ? 0.5 : config.tentacles.reach;
+            this.addCircle(tentacles.lerpX(i, alpha), tentacles.lerpZ(i, alpha), r);
+        }
         const half = config.level.width / 2;
         this.addLine(-half, z - 100, z + 100);
         this.addLine(half, z - 100, z + 100);

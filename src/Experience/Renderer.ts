@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import Experience from "./Experience";
 import config from "./config";
+import PostProcessing from "./PostProcessing";
 
 export default class Renderer {
     experience: Experience;
@@ -9,6 +10,7 @@ export default class Renderer {
     scene: THREE.Scene;
     camera: Experience["camera"];
     instance!: THREE.WebGLRenderer;
+    postProcessing!: PostProcessing;
 
     constructor() {
         this.experience = Experience.instance;
@@ -18,6 +20,7 @@ export default class Renderer {
         this.camera = this.experience.camera;
 
         this.setInstance();
+        this.postProcessing = new PostProcessing(this.instance);
     }
 
     setInstance() {
@@ -36,9 +39,11 @@ export default class Renderer {
     resize() {
         this.instance.setSize(this.sizes.width, this.sizes.height);
         this.instance.setPixelRatio(this.sizes.pixelRatio);
+        this.postProcessing.resize();
     }
 
     update() {
-        this.instance.render(this.scene, this.camera.instance);
+        if (config.post.enabled) this.postProcessing.render(this.scene, this.camera.instance);
+        else this.instance.render(this.scene, this.camera.instance);
     }
 }

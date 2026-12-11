@@ -45,11 +45,17 @@ body:not(.debug) .controller-toolbar {
 
 /* HUD par-dessus le canvas */
 .hud {
+    --hud-ink: #d8d8d4;
+    --hud-dim: rgba(216, 216, 212, 0.45);
+    --hud-red: #ff3020; /* le seul rouge de l'interface, comme le phare */
+    --hud-serif: "Cormorant Garamond", Georgia, serif;
+    --hud-mono: "IBM Plex Mono", ui-monospace, monospace;
+
     position: fixed;
     inset: 0;
     pointer-events: none;
-    color: #d9e2ef;
-    font: 14px system-ui, sans-serif;
+    color: var(--hud-ink);
+    font: 14px var(--hud-mono);
     user-select: none;
 }
 
@@ -60,25 +66,121 @@ body:not(.debug) .controller-toolbar {
     opacity: 0;
 }
 
+/* Voile rouge sur les bords au choc */
+.hud-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 45%, var(--hud-red) 130%);
+    opacity: 0;
+}
+
+.hud-label {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--hud-dim);
+}
+
+/* Coque : un cran par point de vie */
+.hud-hull {
+    position: absolute;
+    top: 24px;
+    left: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.6s;
+}
+
+/* En #debug, sous la barre d'outils de la manette */
+body.debug .hud-hull {
+    top: 60px;
+}
+
+.hud-hull-cells {
+    display: flex;
+    gap: 6px;
+}
+
+.hud-cell {
+    width: 34px;
+    height: 6px;
+    background: var(--hud-ink);
+    opacity: 0.85;
+}
+
+.hud-cell.is-lost {
+    animation: hud-cell-lost 1.2s ease-out forwards;
+}
+
+@keyframes hud-cell-lost {
+    0% {
+        background: var(--hud-red);
+        opacity: 1;
+        box-shadow: 0 0 12px var(--hud-red);
+    }
+    100% {
+        background: var(--hud-ink);
+        opacity: 0.12;
+        box-shadow: none;
+    }
+}
+
+/* Charge de la dynamo : une barre qui se vide, rouge quand la lampe faiblit */
+.hud-charge {
+    width: 114px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.hud-charge-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--hud-ink);
+    opacity: 0.85;
+    transform-origin: left center;
+    transition: transform 0.15s linear;
+}
+
+.hud-charge.is-low .hud-charge-fill {
+    background: var(--hud-red);
+    opacity: 1;
+    animation: hud-charge-low 0.8s ease-in-out infinite alternate;
+}
+
+.hud-horn.is-charging .hud-charge-fill {
+    opacity: 0.35;
+    transition: none;
+}
+
+@keyframes hud-charge-low {
+    to {
+        opacity: 0.35;
+    }
+}
+
 .hud-stats {
     position: absolute;
-    bottom: 16px;
+    bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 24px;
-    opacity: 0.55;
+    gap: 32px;
+    color: var(--hud-dim);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
+    transition: opacity 0.6s;
 }
 
 .hud-hint {
     position: absolute;
-    bottom: 44px;
+    bottom: 52px;
     left: 50%;
     transform: translateX(-50%);
-    opacity: 0.45;
-    font-size: 13px;
+    color: var(--hud-dim);
+    font-size: 12px;
+    letter-spacing: 0.12em;
     white-space: nowrap;
     transition: opacity 0.6s;
 }
@@ -87,7 +189,55 @@ body:not(.debug) .controller-toolbar {
     opacity: 0;
 }
 
-.hud-message {
+.hud-storm.is-warning {
+    color: var(--hud-red);
+    animation: hud-charge-low 0.8s ease-in-out infinite alternate;
+}
+
+/* Nom de la zone, en haut au centre */
+.hud-zone {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--hud-dim);
+    font: italic 300 18px var(--hud-serif);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+    transition: opacity 0.6s;
+}
+
+.hud[data-state="title"] .hud-zone {
+    opacity: 0;
+}
+
+/* Bandeau central (départ, zones) */
+.hud-banner {
+    position: absolute;
+    top: 22%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font: italic 300 34px var(--hud-serif);
+    letter-spacing: 0.08em;
+    opacity: 0;
+    padding: 0 16px;
+}
+
+.hud-banner-detail {
+    max-width: 36em;
+    margin: 10px auto 0;
+    color: var(--hud-dim);
+    font-size: 18px;
+    letter-spacing: 0.06em;
+}
+
+.hud-banner-detail:empty {
+    display: none;
+}
+
+.hud-message,
+.hud-pause {
     position: absolute;
     top: 40%;
     left: 0;
@@ -97,17 +247,147 @@ body:not(.debug) .controller-toolbar {
 }
 
 .hud-title {
-    font-size: 40px;
-    font-weight: 300;
-    letter-spacing: 0.06em;
+    font: 300 52px var(--hud-serif);
+    letter-spacing: 0.08em;
 }
 
 .hud-subtitle {
-    margin-top: 10px;
-    font-size: 15px;
-    opacity: 0.7;
+    margin-top: 12px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--hud-dim);
 }
 
 .hud[data-state="won"] .hud-title {
-    color: #ffd79a;
+    color: #fff;
+}
+
+.hud[data-state="lost"] .hud-title {
+    color: var(--hud-red);
+}
+
+/* Pause */
+.hud.is-paused .hud-fade {
+    opacity: 0.6 !important;
+}
+
+.hud.is-paused .hud-pause {
+    opacity: 1;
+}
+
+/* Écran titre */
+.hud-screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 16px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.85));
+}
+
+.hud[data-state="title"] .hud-screen {
+    display: flex;
+}
+
+.hud[data-state="title"] .hud-hull,
+.hud[data-state="title"] .hud-stats,
+.hud[data-state="title"] .hud-hint {
+    opacity: 0;
+}
+
+.hud-kicker {
+    font: italic 300 20px var(--hud-serif);
+    color: var(--hud-dim);
+    letter-spacing: 0.1em;
+}
+
+.hud-name {
+    font: 300 clamp(56px, 12vw, 120px) / 1 var(--hud-serif);
+    letter-spacing: 0.12em;
+}
+
+.hud-name::after {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 18px auto 0;
+    border-radius: 50%;
+    background: var(--hud-red);
+    box-shadow: 0 0 18px 4px var(--hud-red);
+    animation: hud-beacon 7s linear infinite;
+}
+
+@keyframes hud-beacon {
+    0%, 100% {
+        opacity: 0.35;
+    }
+    10% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
+    }
+    60% {
+        opacity: 1;
+    }
+}
+
+.hud-roles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px 64px;
+    margin-top: 18px;
+}
+
+.hud-role {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 200px;
+}
+
+.hud-role .hud-label {
+    margin-bottom: 4px;
+}
+
+.hud-key {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.hud-key-name {
+    padding: 1px 8px;
+    border: 1px solid var(--hud-dim);
+}
+
+.hud-key-action {
+    color: var(--hud-dim);
+}
+
+.hud-goal {
+    margin-top: 18px;
+    font: italic 300 18px var(--hud-serif);
+    color: var(--hud-dim);
+}
+
+.hud-start {
+    margin-top: 12px;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    animation: hud-blink 2.4s ease-in-out infinite;
+}
+
+@keyframes hud-blink {
+    50% {
+        opacity: 0.35;
+    }
 }

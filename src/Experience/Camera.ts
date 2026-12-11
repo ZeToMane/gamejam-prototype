@@ -49,6 +49,7 @@ export default class Camera {
         folder.add(config.camera, "lookAhead", 0, 30, 0.5).name("regard devant");
         folder.add(config.camera, "positionSmoothing", 0.5, 30, 0.5).name("suivi position");
         folder.add(config.camera, "headingSmoothing", 0.5, 30, 0.5).name("suivi cap");
+        folder.add(config.camera, "wallMargin", -5, 10, 0.1).name("marge falaises (m)");
         folder
             .add(config.camera, "far", 100, 3000, 10)
             .onChange(() => {
@@ -71,11 +72,10 @@ export default class Camera {
         const c = config.camera;
         const fx = Math.sin(this.followHeading);
         const fz = Math.cos(this.followHeading);
-        this.instance.position.set(
-            this.followX - fx * c.distance,
-            c.height,
-            this.followZ - fz * c.distance,
-        );
+        // Bateau le long d'un mur et cap vers l'intérieur : la caméra ne rentre pas dans la falaise
+        const limit = config.level.width / 2 + config.cliffs.offset - c.wallMargin;
+        const x = THREE.MathUtils.clamp(this.followX - fx * c.distance, -limit, limit);
+        this.instance.position.set(x, c.height, this.followZ - fz * c.distance);
         this.instance.lookAt(this.followX + fx * c.lookAhead, 0, this.followZ + fz * c.lookAhead);
     }
 
@@ -93,16 +93,18 @@ export default class Camera {
         this.shake();
     }
 
-    // Défaite : tremblement court qui s'amortit (somme de sinus, sans aléatoire)
+    // Choc et défaite : tremblement court qui s'amortit (somme de sinus, sans aléatoire)
     shake() {
         const { game, alpha } = this.experience;
-        const c = config.game;
-        if (game.state !== "lost") return;
-        const t = game.stateTime + alpha * config.loop.step;
-        if (t >= c.shakeDuration) return;
+        const lost = game.state === "lost";
+        const duration = lost ? config.game.shakeDuration : config.hull.shakeDuration;
+        const amplitude = lost ? config.game.shakeAmplitude : config.hull.shakeAmplitude;
+        const t = (lost ? game.stateTime : game.hitTime) + alpha * config.loop.step;
+        if (t >= duration) return;
 
-        const fade = 1 - t / c.shakeDuration;
-        const a = c.shakeAmplitude * fade * fade;
+        const c = config.game;
+        const fade = 1 - t / duration;
+        const a = amplitude * fade * fade;
         const w = c.shakeFrequency * Math.PI * 2 * t;
         this.instance.position.x += a * Math.sin(w);
         this.instance.position.y += a * 0.6 * Math.sin(w * 1.7 + 1.3);

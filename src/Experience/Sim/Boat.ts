@@ -12,6 +12,7 @@ export default class Boat {
     vx = 0; // vitesse réelle (dérive)
     vz = 0;
     angularVelocity = 0; // rad/s, positif = vers la gauche
+    speedFactor = 1; // multiplie les vitesses visées (mur de brume), écrit avant chaque pas
 
     // État précédent, pour l'interpolation du rendu
     prevX = 0;
@@ -53,14 +54,15 @@ export default class Boat {
 
         // Gaz : le bateau avance toujours. Repos = croisière, gaz = vitesse max,
         // frein = vitesse mini (jamais d'arrêt ni de marche arrière).
-        let target = c.cruiseSpeed;
-        let rate = this.speed > c.cruiseSpeed ? c.coastDeceleration : c.acceleration;
+        const f = this.speedFactor;
+        let target = c.cruiseSpeed * f;
+        let rate = this.speed > target ? c.coastDeceleration : c.acceleration;
         if (input.throttle > 0) {
-            target = c.maxSpeedForward;
-            rate = c.acceleration;
+            target = c.maxSpeedForward * f;
+            rate = this.speed > target ? c.coastDeceleration : c.acceleration;
         } else if (input.throttle < 0) {
-            target = c.minSpeed;
-            rate = this.speed > c.minSpeed ? c.brakeAcceleration : c.acceleration;
+            target = c.minSpeed * f;
+            rate = this.speed > target ? c.brakeAcceleration : c.acceleration;
         }
         const change = rate * dt;
         this.speed += Math.min(change, Math.max(-change, target - this.speed));
@@ -88,6 +90,26 @@ export default class Boat {
         this.x += this.vx * dt;
         this.z += this.vz * dt;
         this.updateCircles();
+    }
+
+    // Sort le bateau d'un obstacle (normale vers le bateau, profondeur en m) et renvoie
+    // la vitesse qui entre dans l'obstacle avec un rebond amorti (0 = aucun, 1 = parfait)
+    bounce(nx: number, nz: number, depth: number, restitution: number) {
+        this.x += nx * depth;
+        this.z += nz * depth;
+        const vn = this.vx * nx + this.vz * nz;
+        if (vn < 0) {
+            this.vx -= (1 + restitution) * vn * nx;
+            this.vz -= (1 + restitution) * vn * nz;
+        }
+        this.updateCircles();
+    }
+
+    // Choc : ne garde qu'une part de la vitesse (le gaz la fera remonter)
+    slowDown(kept: number) {
+        this.speed *= kept;
+        this.vx *= kept;
+        this.vz *= kept;
     }
 
     updateCircles() {
